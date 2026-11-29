@@ -16,6 +16,11 @@ Go to issue section and add new issue to add new route or update existing route 
 ## Limitation
 This will consume time and money in order to observe record and memorise the route that they will take reliably. Of course, the drivers can be asked on which route they will take by showing them the map and let them show us the route that they take. Some of the routes will undef/incomplete to indicate that the route are not confirmed yet. I wanted to make localisation simple without data redundancy especially on the google map link part for easier data maintenance and sanitization, but I'm very bad with json + javascript. If you're keen on changing it to make it better and efficient, feel free to do so.
 
+## Share this site
+Scan the QR code to open [Sabah Bus Routes](https://amasraff.github.io/sabah-bus-routes/).
+
+<img src="assets/site-qr.png" alt="QR code for the Sabah Bus Routes site" width="220">
+
 # License
 This is under personal license
 

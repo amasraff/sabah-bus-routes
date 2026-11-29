@@ -134,6 +134,57 @@
 
     .bus-card.search-hit { outline: 3px solid var(--blue-mid); opacity: 1; }
 
+    /* ── QR share ───────────────────────────────────── */
+    .qr-btn {
+      flex-shrink: 0;
+      order: 1;            /* desktop: after the search box, at the far right */
+      margin-left: auto;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(255,255,255,.45);
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .qr-btn:hover { background: rgba(255,255,255,.15); }
+    .qr-btn:focus-visible { outline: 2px solid #fde68a; outline-offset: 1px; }
+
+    #qrDialog {
+      margin: auto;
+      width: min(340px, calc(100vw - 32px));
+      max-height: 90vh;
+      max-height: 90dvh;
+      overflow-y: auto;
+      border: 0;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+
+    #qrDialog::backdrop { background: rgba(10,20,40,.5); }
+
+    #qrTitle { font-size: 0.9rem; font-weight: 600; }
+
+    #qrCloseBtn {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .qr-body { padding: 14px 16px; text-align: center; font-size: 0.86rem; }
+    /* the code keeps its white background so phones can read it */
+    .qr-body img { display: block; margin: 0 auto 8px; width: min(240px, 100%, 45dvh); height: auto; aspect-ratio: 1; background: #fff; }
+    .qr-address { margin-top: 4px; font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+
     /* ── Nav strips ─────────────────────────────────── */
     .nav-strip {
       background: var(--surface);
@@ -566,6 +617,18 @@
       .site-header { flex-wrap: wrap; row-gap: 8px; }
       .search-box { flex-basis: 100%; max-width: none; margin-left: 0; }
       #searchInput { font-size: 16px; }   /* stops iOS zooming in on focus */
+      .qr-btn { order: 0; }               /* stays on the title line */
+      .site-header > div:not(.search-box) { flex: 1; min-width: 0; }   /* title wraps, not the button */
+
+      /* bottom sheet, like the route map */
+      #qrDialog {
+        margin: auto 0 0;
+        width: 100%;
+        max-width: 100%;
+        border-top: 2px solid var(--blue-mid);
+        border-radius: 14px 14px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
 
       #mapPanel {
         position: fixed;
@@ -636,6 +699,12 @@
       <h1>Sabah Bus Routes</h1>
       <p>Community-maintained route guide for Kota Kinabalu</p>
     </div>
+    <button type="button" id="qrBtn" class="qr-btn" aria-label="Share this site with a QR code" title="Share with QR code" aria-haspopup="dialog">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" aria-hidden="true">
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/>
+        <path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z"/>
+      </svg>
+    </button>
     <div id="searchBox" class="search-box" role="search">
       <input id="searchInput" type="search" placeholder="Search a place or bus number"
              aria-label="Search a place or bus number" aria-controls="searchResults"
@@ -696,9 +765,25 @@
     </div>
   </footer>
 
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="map-header">
+      <span id="qrTitle">Share this site</span>
+      <button type="button" id="qrCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="qr-body">
+      <img src="assets/site-qr.svg" width="240" height="240" alt="QR code that opens this site" loading="lazy">
+      <p>Scan to open Sabah Bus Routes</p>
+      <p class="qr-address">amasraff.github.io/sabah-bus-routes</p>
+    </div>
+    <div class="map-actions">
+      <a class="map-action" href="assets/site-qr.png" download="sabah-bus-routes-qr.png">Download QR</a>
+    </div>
+  </dialog>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
   <script src="script.js" defer></script>
   <script src="search.js" defer></script>
+  <script src="qr.js" defer></script>
 </body>
 </html>
