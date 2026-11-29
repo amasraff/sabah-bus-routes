@@ -18,12 +18,6 @@ const code = s => '`' + String(s).replace(/[`\r\n]/g, ' ') + '`';
 // Names with no a-z or 0-9 characters are compared as typed.
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '') || key(s);
 
-function readAliases(root) {
-  const groups = JSON.parse(fs.readFileSync(path.join(root, 'Data/search_aliases.json'), 'utf8'));
-  if (!Array.isArray(groups) || !groups.every(Array.isArray)) throw new Error('Unexpected aliases file format.');
-  return groups;
-}
-
 // Splits new tags into those to add and repeats that differ only in capitals, spaces or
 // punctuation. Short and full names are both kept, since people may know only one.
 // Tags already on the bus stay; among new repeats, the longest spelling is kept.
@@ -187,6 +181,6 @@ function run(update, failureMessage) {
   fs.writeFileSync(process.env.RESULT_FILE, JSON.stringify({ ok, message }));
 }
 
-module.exports = { updateTags, InputError, parseBody, readAliases, norm, clean, code, run };
+module.exports = { updateTags, InputError };
 
 if (require.main === module) run(updateTags, 'The tag update failed. Check the workflow log.');

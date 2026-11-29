@@ -82,7 +82,8 @@
                 "karamunsing",
                 "servay likas",
                 "inanam",
-                "inanam mall"
+                "inanam mall",
+                "Manggatal"
             ],
             "colour": "BLUE",
             "remark": "wait until full",
@@ -148,7 +149,8 @@
                 "menggatal",
                 "inanam",
                 "servay likas",
-                "karamunsing"
+                "karamunsing",
+                "Manggatal"
             ],
             "colour": "BLUE",
             "remark": "wait until full no matter what",
@@ -181,7 +183,8 @@
                 "servay likas",
                 "karamunsing",
                 "hospital tuaran",
-                "berungis"
+                "berungis",
+                "Manggatal"
             ],
             "colour": "BLUE",
             "remark": "wait until full",
@@ -214,7 +217,8 @@
                 "servay likas",
                 "karamunsing",
                 "hospital tuaran",
-                "berungis"
+                "berungis",
+                "Manggatal"
             ],
             "colour": "BLUE",
             "remark": "wait until full",

@@ -25,31 +25,27 @@
   async function buildIndex() {
     const files = state.cities[state.activeCity] || [];
     let failed = 0;
-    const [aliases, perFile] = await Promise.all([
-      getJson('Data/search_aliases.json').catch(() => []),
-      Promise.all(files.map(async file => {
-        try {
-          const buses = normaliseData(await getJson(file.fileName)).flatMap(r => r.buses);
-          // position matches the order the cards are drawn in
-          return buses.map((bus, position) => {
-            const towards = Array.isArray(bus.towards) ? bus.towards : [];
-            const number = norm(clean(bus.busName));
-            const fields = [
-              clean(bus.operator),
-              ...list(bus.tags),
-              ...towards.flatMap(t => [...list(t.destination), ...list(t.tags)]),
-            ].map(norm).filter(Boolean);
-            return { file, position, bus, towards, number, fields };
-          });
-        } catch (err) {
-          console.error('[sabah-bus] search could not read', file.fileName, err);
-          failed++;
-          return [];
-        }
-      })),
-    ]);
-    const groups = (Array.isArray(aliases) ? aliases : []).map(g => list(g).map(norm));
-    return { entries: perFile.flat(), groups, failed };
+    const perFile = await Promise.all(files.map(async file => {
+      try {
+        const buses = normaliseData(await getJson(file.fileName)).flatMap(r => r.buses);
+        // position matches the order the cards are drawn in
+        return buses.map((bus, position) => {
+          const towards = Array.isArray(bus.towards) ? bus.towards : [];
+          const number = norm(clean(bus.busName));
+          const fields = [
+            clean(bus.operator),
+            ...list(bus.tags),
+            ...towards.flatMap(t => [...list(t.destination), ...list(t.tags)]),
+          ].map(norm).filter(Boolean);
+          return { file, position, bus, towards, number, fields };
+        });
+      } catch (err) {
+        console.error('[sabah-bus] search could not read', file.fileName, err);
+        failed++;
+        return [];
+      }
+    }));
+    return { entries: perFile.flat(), failed };
   }
 
   function loadIndex() {
@@ -62,24 +58,10 @@
     return indexPromise;
   }
 
-  // The query plus its other spellings
-  function variants(query, groups) {
-    const out = new Set([query]);
-    for (const group of groups) {
-      for (const word of group) {
-        if (query.includes(word)) group.forEach(other => out.add(query.replace(word, other)));
-        // a half-typed name ("queen eliz") also finds the other spellings
-        else if (query.length >= 4 && word.startsWith(query)) group.forEach(other => out.add(other));
-      }
-    }
-    return [...out];
-  }
-
-  function find(query, { entries, groups }) {
-    const terms = variants(query, groups);
+  function find(query, { entries }) {
     // bus numbers match from the start, so "1B" does not find 11B
     const hits = entries.filter(e => e.number.startsWith(query) ||
-      e.fields.some(f => terms.some(t => f.includes(t))));
+      e.fields.some(f => f.includes(query)));
     // Exact bus number first, otherwise keep the file order
     return hits.sort((a, b) => (b.number === query) - (a.number === query));
   }
