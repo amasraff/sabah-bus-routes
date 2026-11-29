@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Community-maintained public bus route guide for Kota Kinabalu, Sabah. Find bus routes, destinations, and maps.">
   <title>Sabah Bus Routes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1b4f8a">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Sabah Bus">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
@@ -184,6 +189,10 @@
     /* the code keeps its white background so phones can read it */
     .qr-body img { display: block; margin: 0 auto 8px; width: min(240px, 100%, 45dvh); height: auto; aspect-ratio: 1; background: #fff; }
     .qr-address { margin-top: 4px; font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+
+    button.map-action { border: 0; font-family: inherit; cursor: pointer; }
+    .install-steps { margin-top: 10px; padding: 9px 12px; border-radius: var(--radius); background: var(--blue-light); text-align: left; }
+    .install-steps[hidden] { display: none; }
 
     /* ── Nav strips ─────────────────────────────────── */
     .nav-strip {
@@ -774,9 +783,11 @@
       <img src="assets/site-qr.svg" width="240" height="240" alt="QR code that opens this site" loading="lazy">
       <p>Scan to open Sabah Bus Routes</p>
       <p class="qr-address">amasraff.github.io/sabah-bus-routes</p>
+      <p id="installSteps" class="install-steps" role="status" hidden></p>
     </div>
     <div class="map-actions">
       <a class="map-action" href="assets/site-qr.png" download="sabah-bus-routes-qr.png">Download QR</a>
+      <button type="button" id="installBtn" class="map-action" hidden>Add to Home Screen</button>
     </div>
   </dialog>
 
@@ -785,5 +796,6 @@
   <script src="script.js" defer></script>
   <script src="search.js" defer></script>
   <script src="qr.js" defer></script>
+  <script src="install.js" defer></script>
 </body>
 </html>
