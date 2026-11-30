@@ -6,6 +6,7 @@ const state = {
   activeCity: null,
   activeRegionFile: null,
   selectedDir: null,
+  sortBy: 'number',    // 'number' or 'uid'; resets on reload
 };
 
 // ─── DOM refs ─────────────────────────────────────────────────────────────────
@@ -246,6 +247,9 @@ function renderRoutes(rawData) {
   state.selectedDir = null;
   hideMap();
 
+  if (regions.some(r => r.buses.some(b => busNumber(b)))) routeList.appendChild(buildSortBar());
+  let position = 0;   // place in the data file, used by search to find a card
+
   for (const region of regions) {
     const group = document.createElement('div');
     group.className = 'region-group';
@@ -272,12 +276,67 @@ function renderRoutes(rawData) {
     } else {
       const grid = document.createElement('div');
       grid.className = 'bus-grid';
-      for (const bus of buses) grid.appendChild(buildBusCard(bus));
+      const cards = buses.map(bus => {
+        const card = buildBusCard(bus);
+        card.dataset.position = position++;
+        return { bus, card };
+      });
+      grid.sortCards = () => {
+        for (const { card } of [...cards].sort((a, b) => compareBuses(a.bus, b.bus))) grid.appendChild(card);
+      };
+      grid.sortCards();
       group.appendChild(grid);
     }
 
     routeList.appendChild(group);
   }
+}
+
+// ─── Sorting ──────────────────────────────────────────────────────────────────
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+
+function busNumber(bus) {
+  const t = String(bus.busName || '').trim().replace(/^\[|\]$/g, '');
+  return t.toLowerCase() === 'undef' ? '' : t;
+}
+
+// By bus number, buses without one go last; ties and UID sort use the UID
+function compareBuses(a, b) {
+  if (state.sortBy === 'number') {
+    const x = busNumber(a), y = busNumber(b);
+    if (Boolean(x) !== Boolean(y)) return x ? -1 : 1;
+    const order = collator.compare(x, y);
+    if (order) return order;
+  }
+  return collator.compare(a.uid || '', b.uid || '');
+}
+
+function buildSortBar() {
+  const bar = document.createElement('div');
+  bar.className = 'sort-bar';
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', 'Sort buses by');
+  bar.innerHTML = '<span class="nav-strip-label">Sort by</span>';
+  for (const [value, text] of [['number', 'Bus number'], ['uid', 'UID']]) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nav-btn';
+    btn.dataset.sort = value;
+    btn.textContent = text;
+    btn.classList.toggle('active', state.sortBy === value);
+    btn.setAttribute('aria-pressed', String(state.sortBy === value));
+    btn.addEventListener('click', () => {
+      state.sortBy = value;
+      bar.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.sort === value);
+        b.setAttribute('aria-pressed', String(b.dataset.sort === value));
+      });
+      // Cards are moved, not redrawn, so an open map or places list stays open
+      routeList.querySelectorAll('.bus-grid').forEach(grid => grid.sortCards());
+    });
+    bar.appendChild(btn);
+  }
+  return bar;
 }
 
 function buildBusCard(bus) {
