@@ -28,7 +28,7 @@
     const perFile = await Promise.all(files.map(async file => {
       try {
         const buses = normaliseData(await getJson(file.fileName)).flatMap(r => r.buses);
-        // position matches the order the cards are drawn in
+        // position is the bus's place in the file; its card carries the same number
         return buses.map((bus, position) => {
           const towards = Array.isArray(bus.towards) ? bus.towards : [];
           const number = norm(clean(bus.busName));
@@ -60,8 +60,9 @@
 
   function find(query, { entries }) {
     // bus numbers match from the start, so "1B" does not find 11B
-    const hits = entries.filter(e => e.number.startsWith(query) ||
-      e.fields.some(f => f.includes(query)));
+    // A single digit only finds that exact bus number
+    const hits = entries.filter(e => query.length < 2 ? e.number === query :
+      e.number.startsWith(query) || e.fields.some(f => f.includes(query)));
     // Exact bus number first, otherwise keep the file order
     return hits.sort((a, b) => (b.number === query) - (a.number === query));
   }
@@ -111,7 +112,7 @@
     if (state.activeRegionFile !== file.fileName) return;   // another tab was chosen meanwhile
 
     tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const card = routeList.querySelectorAll('.bus-card')[position];
+    const card = routeList.querySelector(`.bus-card[data-position="${position}"]`);
     if (!card) return;
     routeList.scrollTop += card.getBoundingClientRect().top - routeList.getBoundingClientRect().top - 8;
     routeList.querySelectorAll('.search-hit').forEach(c => c.classList.remove('search-hit'));
@@ -121,7 +122,7 @@
 
   async function run() {
     const query = norm(input.value);
-    if (query.length < 2) { close(); return; }
+    if (query.length < 2 && !/^[0-9]$/.test(query)) { close(); return; }
     const index = await loadIndex();
     if (query !== norm(input.value)) return;                 // still typing
 
