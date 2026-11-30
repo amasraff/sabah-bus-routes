@@ -247,7 +247,7 @@ function renderRoutes(rawData) {
   state.selectedDir = null;
   hideMap();
 
-  if (regions.some(r => r.buses.some(b => busNumber(b)))) routeList.appendChild(buildSortBar());
+  if (regions.some(r => r.buses.length)) routeList.appendChild(buildSortBar());
   let position = 0;   // place in the data file, used by search to find a card
 
   for (const region of regions) {
