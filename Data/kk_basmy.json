@@ -7,7 +7,7 @@
             "uid": "001",
             "busName": "S01",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s01_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -27,6 +27,42 @@
             "tags": [
                 "Universiti Malaysia Sabah"
             ],
+            "stops": [
+                "KK Sentral",
+                "Jabatan Audit Sabah",
+                "Monocolo Boutique Hotel",
+                "Sawit Kinabalu",
+                "Wisma Wanita",
+                "Taman Yakim Jaya",
+                "Basel Likas",
+                "SMJK Shan Tao",
+                "Opp. SDA Likas",
+                "Wisma Kosan",
+                "Likas Plaza",
+                "Masjid Bandaraya",
+                "Anjung Selera",
+                "Menara Kinabalu",
+                "Innoprise",
+                "KPKPS",
+                "UMS",
+                "1 Borneo",
+                "Kg. Delima",
+                "Alamesra I",
+                "Opp. 1 Borneo",
+                "Alamesra II",
+                "Opp. KPKPS",
+                "Opp. Innoprise",
+                "Opp. Anjung Selera",
+                "Shell Kg. Likas",
+                "Borneo Sports Arena",
+                "Kg. Cenderakasih",
+                "Lyuang Plaza",
+                "Foh Sang Commercial Centre",
+                "Borninon",
+                "Zirafah",
+                "Opp. Mahkamah Kota Kinabalu",
+                "Opp. Jabatan Audit"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 18 min · 5:30am–10:18pm · adult fare up to RM3.90",
             "date_check": "2026-11-27"
@@ -35,7 +71,7 @@
             "uid": "002",
             "busName": "S02",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s02_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -57,6 +93,39 @@
             "tags": [
                 "Universiti Malaysia Sabah"
             ],
+            "stops": [
+                "Jabatan Audit Sabah",
+                "Mahkamah Kota Kinabalu",
+                "Grace Chapel",
+                "Foh Sang Petron",
+                "Taman Kinabalu",
+                "City Mall",
+                "Bunga Raja",
+                "Iramanis Commercial Centre",
+                "Metro Town",
+                "Opp. Borneo Sports Arena",
+                "Puh Toh Si",
+                "Likas Plaza",
+                "Masjid Bandaraya",
+                "Anjung Selera",
+                "Menara Kinabalu",
+                "Innoprise",
+                "KPKPS",
+                "UMS",
+                "1 Borneo",
+                "Kg. Delima",
+                "Alamesra I",
+                "Opp. 1 Borneo",
+                "Alamesra II",
+                "Opp. KPKPS",
+                "Opp. Innoprise",
+                "Opp. Anjung Selera",
+                "Maksak Hall",
+                "Tamu KPD",
+                "Pelabuhan Lama",
+                "Mosque Valley",
+                "Holiday Inn"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 18 min · 5:35am–10:23pm · adult fare up to RM4.00",
             "date_check": "2026-11-27"
@@ -65,7 +134,7 @@
             "uid": "003",
             "busName": "S03",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s03_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -86,6 +155,55 @@
                 "Universiti Malaysia Sabah",
                 "Menggatal"
             ],
+            "stops": [
+                "Pekan Manggatal",
+                "SK Darau",
+                "Manggatal Plaza",
+                "Bigwheel Manggatal",
+                "SK Lok Yuk Inanam",
+                "Eg Mall",
+                "Opp. Hiong Tiong",
+                "Wisma Chu Tai Seng",
+                "F&N",
+                "Visa Light Industrial",
+                "Puh Toh Si",
+                "Plaza Juta",
+                "Opp. Wisma Kosan",
+                "Chanyai Villa",
+                "SDA Likas",
+                "Opp. SM Shan Tao",
+                "Taman Winley Estate",
+                "Opp. Basel Likas",
+                "Kian Kok",
+                "Taman Keraman I",
+                "Taman Keraman II",
+                "Sunny Garden",
+                "Opp. Jabatan Audit",
+                "KK Sentral",
+                "Chung Hwa KK",
+                "Wisma Budaya",
+                "DBKK",
+                "SICC",
+                "Sabah Energy",
+                "Bulatan Istiadat",
+                "Taman Awam Teluk Likas",
+                "Masjid Bandaraya",
+                "Anjung Selera",
+                "Menara Kinabalu",
+                "Innoprise",
+                "KPKPS",
+                "UMS",
+                "1 Borneo",
+                "Kg. Delima",
+                "KFC Sulaman",
+                "Kingfisher Sulaman",
+                "1 Sulaman",
+                "Akademi Bomba",
+                "Kg. Bondulan",
+                "Desa Kastam",
+                "UCA",
+                "Klinik Kesihatan Manggatal"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 22 min · 5:40am–10:32pm · adult fare up to RM4.50",
             "date_check": "2026-11-27"
@@ -94,7 +212,7 @@
             "uid": "004",
             "busName": "S04",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s04_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -117,6 +235,51 @@
             "tags": [
                 "Menggatal"
             ],
+            "stops": [
+                "Wisma Chan Furniture",
+                "Opp. Wisma Chan Furniture",
+                "Pekan Manggatal",
+                "Pekan Manggatal 2",
+                "Opp. Klinik Kesihatan Manggatal",
+                "SPRM",
+                "BCCM Sepanggar",
+                "UA Apartment 2",
+                "UCA1",
+                "Taman Rimbunan Hijau",
+                "Alamesra I",
+                "Opp. 1 Borneo",
+                "Alamesra II",
+                "Opp. KPKPS",
+                "Opp. Innoprise",
+                "Menara Kinabalu",
+                "Opp. Anjung Selera",
+                "Maksak Hall",
+                "Tamu KPD",
+                "Pelabuhan Lama",
+                "Mosque Valley",
+                "Holiday Inn",
+                "KK Sentral",
+                "Jabatan Audit Sabah",
+                "Monocolo Boutique Hotel",
+                "Sawit Kinabalu",
+                "Wisma Wanita",
+                "Taman Yakim Jaya",
+                "Basel Likas",
+                "SMJK Shan Tao",
+                "Opp. SDA Likas",
+                "Wisma Kosan",
+                "Shell Kg. Likas",
+                "Khong Guan",
+                "Terminal Bas Bandaraya Utara",
+                "Inanam Business Centre",
+                "Opp. Wisma Chu Tai Seng",
+                "Balai Polis Inanam",
+                "Hiong Tiong",
+                "Opp. EG Mall",
+                "Opp. SK Lok Yuk Inanam",
+                "Wisma Chan Furniture",
+                "Opp. Wisma Chan Furniture"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 22 min · 5:40am–10:32pm · adult fare up to RM4.60",
             "date_check": "2026-11-27"
@@ -125,7 +288,7 @@
             "uid": "005",
             "busName": "S05",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s05_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -147,6 +310,32 @@
             "tags": [
                 "Queen Elizabeth Hospital"
             ],
+            "stops": [
+                "KK Sentral",
+                "Centre Point",
+                "Segama",
+                "Jesselton Mall",
+                "Jesselton Point Ferry Terminal",
+                "Jesselton Quay",
+                "SICC",
+                "Sabah Energy",
+                "Sabah Trade Centre",
+                "Stadium Likas",
+                "Stadium Hoki",
+                "KPJ",
+                "Hospital QE 2",
+                "Damai Plaza",
+                "E-West",
+                "Taman Kinabalu",
+                "Lido",
+                "Taman Fortuna",
+                "Vetro 11",
+                "Hospital QE 1",
+                "Masjid Negeri",
+                "UTC",
+                "Sacred Heart",
+                "Sadong Jaya"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 15 min · 6:00am–11:00pm · adult fare up to RM2.40",
             "date_check": "2026-11-27"
@@ -155,7 +344,7 @@
             "uid": "006",
             "busName": "S06",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s06_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -178,6 +367,30 @@
             "tags": [
                 "Queen Elizabeth Hospital"
             ],
+            "stops": [
+                "KK Sentral",
+                "Jabatan Audit Sabah",
+                "Karamunsing Capital",
+                "Wisma Tun Fuad",
+                "Wisma Hasil",
+                "Keretapi Sembulan",
+                "Kolej Sabah",
+                "Opp. Hospital QE 1",
+                "Muzium",
+                "Arkib Sabah",
+                "Lyuang Plaza",
+                "Foh Sang Commercial Centre",
+                "KPJ",
+                "Dewan Damai",
+                "Tshung Tsin",
+                "Opp. Stadium Hoki",
+                "Kompleks Sukan Likas",
+                "Likas Square",
+                "Tamu KPD",
+                "Pelabuhan Lama",
+                "Mosque Valley",
+                "Holiday Inn"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 15 min · 6:05am–11:05pm · adult fare up to RM2.80",
             "date_check": "2026-11-27"
@@ -186,7 +399,7 @@
             "uid": "007",
             "busName": "S07",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s07_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -207,6 +420,29 @@
             "tags": [
                 "Queen Elizabeth Hospital"
             ],
+            "stops": [
+                "KK Sentral",
+                "Sutera Avenue",
+                "Taman Sempelang",
+                "Aeropod",
+                "Taman Winly",
+                "IPK Sabah",
+                "Pahlawan",
+                "Jejantas KKIA",
+                "KKIA",
+                "Millenium Centre",
+                "Opp. RTM",
+                "Kepayan Ridge",
+                "88 Market",
+                "Lido",
+                "Taman Fortuna",
+                "Vetro 11",
+                "Hospital QE 1",
+                "Masjid Negeri",
+                "UTC",
+                "Sacred Heart",
+                "Sadong Jaya"
+            ],
             "colour": "PINK",
             "remark": "Loop · Every 15 min · 5:45am–10:45pm · adult fare up to RM2.70",
             "date_check": "2026-11-27"
@@ -215,7 +451,7 @@
             "uid": "008",
             "busName": "S08",
             "operator": "Jaguh Bayu",
-            "gpx": "",
+            "gpx": "Data/gpx/kk_basmy/s08_kk_basmy.gpx",
             "towards": [
                 {
                     "destination": [
@@ -236,6 +472,27 @@
             ],
             "tags": [
                 "Queen Elizabeth Hospital"
+            ],
+            "stops": [
+                "KK Sentral",
+                "Jabatan Audit Sabah",
+                "Karamunsing Capital",
+                "Wisma Tun Fuad",
+                "Wisma Hasil",
+                "Keretapi Sembulan",
+                "Kolej Sabah",
+                "Opp. Hospital QE 1",
+                "Muzium",
+                "Arkib Sabah",
+                "Lido Avenue",
+                "Open University Sabah",
+                "RTM",
+                "Petronas Kg. Matambai",
+                "KKIA",
+                "Bengkel JKR",
+                "Perkeso",
+                "Sutera Harbour",
+                "Imago"
             ],
             "colour": "PINK",
             "remark": "Loop · Every 15 min · 5:50am–10:50pm · adult fare up to RM2.70",

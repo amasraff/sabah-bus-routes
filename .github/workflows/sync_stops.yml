@@ -1,0 +1,60 @@
+name: Sync Stops
+
+# When a GPX file changes on main, copy its waypoints (bus stops) into each bus's "stops" list,
+# in the order the bus reaches them. The commit made here does not start other workflows, so the
+# deployment is started at the end.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Data/gpx/**'
+      - 'stops-order.js'
+      - '.github/scripts/sync_stops.js'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-stops
+  cancel-in-progress: false
+
+jobs:
+  sync_stops:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Update stops and save
+        id: sync
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          # Retry from the latest main if something else was pushed meanwhile.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            node .github/scripts/sync_stops.js
+            if [ -z "$(git status --porcelain Data/)" ]; then
+              echo "saved=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git add Data/
+            git commit -m "chore: update stops from GPX files"
+            if git push origin HEAD:main; then
+              echo "saved=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "Could not save the change after 3 attempts."
+          exit 1
+
+      - name: Start deployment
+        if: steps.sync.outputs.saved == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"

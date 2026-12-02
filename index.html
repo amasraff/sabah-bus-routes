@@ -455,6 +455,75 @@
 
     .place-chip:hover { background: var(--blue-light); }
 
+    /* Stops list (numbered, in route order) */
+    .stop-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      position: relative;
+    }
+
+    .stop-item + .stop-item { border-top: 1px solid var(--border); }
+
+    .stop-item button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 6px 10px;
+      border: 0;
+      background: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.8rem;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .stop-item button:disabled { cursor: default; }
+    .stop-item button:not(:disabled):hover { background: var(--blue-light); }
+    .stop-item.stop-active button { background: var(--blue-light); font-weight: 600; }
+
+    .stop-num {
+      flex: none;
+      min-width: 22px;
+      padding: 1px 0;
+      border-radius: 11px;
+      background: var(--blue-mid);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .stop-name { min-width: 0; overflow-wrap: anywhere; }
+
+    /* Stop markers on the map */
+    .stop-marker-wrap { background: none; border: 0; }
+
+    .stop-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: #1b4f8a;
+      box-shadow: 0 1px 4px rgba(0,0,0,.4);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stop-popup-line { font-size: 0.82rem; }
+
     /* Badge + remark header row */
     .bus-card-top {
       display: flex;
@@ -796,6 +865,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="stops-order.js" defer></script>
   <script src="script.js" defer></script>
   <script src="search.js" defer></script>
   <script src="qr.js" defer></script>

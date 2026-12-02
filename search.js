@@ -35,6 +35,7 @@
           const fields = [
             clean(bus.operator),
             ...list(bus.tags),
+            ...list(bus.stops),
             ...towards.flatMap(t => [...list(t.destination), ...list(t.tags)]),
           ].map(norm).filter(Boolean);
           return { file, position, bus, towards, number, fields };
