@@ -12,12 +12,10 @@
                 {
                     "destination": [
                         "KK Sentral",
-                        "Likas",
+                        "Likas Plaza",
                         "Menara Kinabalu",
                         "UMS",
-                        "1 Borneo",
-                        "Luyang Plaza",
-                        "Foh Sang"
+                        "1 Borneo"
                     ],
                     "route": "",
                     "gpx": "",
@@ -25,7 +23,9 @@
                 }
             ],
             "tags": [
-                "Universiti Malaysia Sabah"
+                "Universiti Malaysia Sabah",
+                "Likas",
+                "Foh Sang"
             ],
             "stops": [
                 "KK Sentral",
@@ -76,14 +76,10 @@
                 {
                     "destination": [
                         "KK Sentral",
-                        "Foh Sang",
                         "City Mall",
                         "Likas Plaza",
-                        "Menara Kinabalu",
                         "UMS",
-                        "1 Borneo",
-                        "Old Port",
-                        "Holiday Inn"
+                        "Old Port"
                     ],
                     "route": "",
                     "gpx": "",
@@ -91,7 +87,8 @@
                 }
             ],
             "tags": [
-                "Universiti Malaysia Sabah"
+                "Universiti Malaysia Sabah",
+                "Foh Sang"
             ],
             "stops": [
                 "KK Sentral",
@@ -143,9 +140,7 @@
                         "Inanam",
                         "KK Sentral",
                         "SICC",
-                        "UMS",
-                        "1 Borneo",
-                        "Klinik Kesihatan Manggatal"
+                        "UMS"
                     ],
                     "route": "",
                     "gpx": "",
@@ -218,15 +213,10 @@
                 {
                     "destination": [
                         "Manggatal Terminal",
-                        "Pekan Manggatal",
                         "Sepanggar",
                         "1 Borneo",
-                        "Menara Kinabalu",
                         "Old Port",
-                        "Holiday Inn",
-                        "KK Sentral",
-                        "Likas",
-                        "Inanam"
+                        "KK Sentral"
                     ],
                     "route": "",
                     "gpx": "",
@@ -234,7 +224,9 @@
                 }
             ],
             "tags": [
-                "Menggatal"
+                "Menggatal",
+                "Likas",
+                "Inanam"
             ],
             "stops": [
                 "Pekan Manggatal",
@@ -296,11 +288,7 @@
                         "KK Sentral",
                         "Jesselton Point",
                         "SICC",
-                        "Likas Stadium",
-                        "KPJ",
                         "Hospital QE2",
-                        "Damai",
-                        "Lido",
                         "Hospital QE1"
                     ],
                     "route": "",
@@ -309,7 +297,9 @@
                 }
             ],
             "tags": [
-                "Queen Elizabeth Hospital"
+                "Queen Elizabeth Hospital",
+                "Likas Stadium",
+                "Damai"
             ],
             "stops": [
                 "KK Sentral",
@@ -350,15 +340,10 @@
                 {
                     "destination": [
                         "KK Sentral",
-                        "Sembulan",
                         "Hospital QE1",
                         "Sabah Museum",
-                        "Luyang",
-                        "KPJ",
-                        "Damai",
-                        "Likas Sports Complex",
-                        "Old Port",
-                        "Holiday Inn"
+                        "Luyang Plaza",
+                        "Old Port"
                     ],
                     "route": "",
                     "gpx": "",
@@ -366,7 +351,11 @@
                 }
             ],
             "tags": [
-                "Queen Elizabeth Hospital"
+                "Queen Elizabeth Hospital",
+                "Sembulan",
+                "Luyang",
+                "Damai",
+                "Likas Sports Complex"
             ],
             "stops": [
                 "KK Sentral",
@@ -405,11 +394,8 @@
                 {
                     "destination": [
                         "KK Sentral",
-                        "Sutera Avenue",
                         "Aeropod",
-                        "IPK Sabah",
                         "Airport (KKIA)",
-                        "Kepayan",
                         "Lido",
                         "Hospital QE1"
                     ],
@@ -419,7 +405,8 @@
                 }
             ],
             "tags": [
-                "Queen Elizabeth Hospital"
+                "Queen Elizabeth Hospital",
+                "Kepayan"
             ],
             "stops": [
                 "KK Sentral",
@@ -457,14 +444,10 @@
                 {
                     "destination": [
                         "KK Sentral",
-                        "Karamunsing",
-                        "Sembulan",
                         "Hospital QE1",
                         "Sabah Museum",
-                        "Lido Avenue",
                         "Airport (KKIA)",
-                        "Sutera Harbour",
-                        "Imago"
+                        "Sutera Harbour"
                     ],
                     "route": "",
                     "gpx": "",
@@ -472,7 +455,9 @@
                 }
             ],
             "tags": [
-                "Queen Elizabeth Hospital"
+                "Queen Elizabeth Hospital",
+                "Karamunsing",
+                "Sembulan"
             ],
             "stops": [
                 "KK Sentral",

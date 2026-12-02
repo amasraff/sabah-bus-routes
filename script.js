@@ -444,7 +444,7 @@ function buildBusCard(bus) {
   for (const dir of towards) {
     // destination is one name, or a list of places (loop: first entry is the start)
     const isList = Array.isArray(dir.destination);
-    const destination = isList ? dir.destination.join(' · ') : dir.destination;
+    const destination = isList ? dir.destination.join(' → ') : dir.destination;
     const { route, gpx } = linksFor(dir);
     const hasRoute = Boolean(route || gpx);
     const { cls, label } = statusInfo(dir.notes);
