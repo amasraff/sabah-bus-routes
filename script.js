@@ -6,6 +6,8 @@ const state = {
   activeCity: null,
   activeRegionFile: null,
   selectedDir: null,
+  mapGpx: null,        // stops drawn on the map for the open route
+  mapReady: Promise.resolve(),
   sortBy: 'number',    // 'number' or 'uid'; resets on reload
 };
 
@@ -102,6 +104,7 @@ function clearRoute() {
     routeLayer.remove();
     routeLayer = null;
   }
+  state.mapGpx = null;
 }
 
 function showMessage(msg) {
@@ -129,17 +132,67 @@ function parseGpx(text) {
   return lines.filter(line => line.length > 1);
 }
 
+// Named waypoints are the bus stops
+function parseStops(text) {
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  return [...xml.getElementsByTagNameNS('*', 'wpt')].map(el => {
+    const name = [...el.children].find(c => c.localName === 'name')?.textContent.trim();
+    return { name, lat: parseFloat(el.getAttribute('lat')), lon: parseFloat(el.getAttribute('lon')) };
+  }).filter(s => s.name && Number.isFinite(s.lat) && Number.isFinite(s.lon) && !(s.lat === 0 && s.lon === 0));
+}
+
+// Stops that sit on the same spot share one marker, so none is hidden behind another
+function addStopMarkers(stops) {
+  const seen = {};
+  stops.forEach((s, i) => {
+    s.number = i + 1;
+    s.key = `${s.name}#${seen[s.name] = (seen[s.name] ?? -1) + 1}`;
+  });
+  const groups = [];
+  for (const s of stops) {
+    const group = groups.find(g => Math.abs(g.lat - s.lat) < 0.00004 && Math.abs(g.lon - s.lon) < 0.00004);
+    if (group) group.stops.push(s);
+    else groups.push({ lat: s.lat, lon: s.lon, stops: [s] });
+  }
+  for (const g of groups) {
+    const first = g.stops[0].number;
+    const icon = L.divIcon({
+      className: 'stop-marker-wrap',
+      html: `<span class="stop-marker">${first}${g.stops.length > 1 ? '+' : ''}</span>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13],
+      popupAnchor: [0, -12],
+    });
+    const marker = L.marker([g.lat, g.lon], { icon, title: g.stops.map(s => `${s.number}. ${s.name}`).join(', ') });
+    const popup = document.createElement('div');
+    for (const s of g.stops) {
+      const p = document.createElement('div');
+      p.className = 'stop-popup-line';
+      p.textContent = `${s.number}. ${s.name}`;
+      popup.appendChild(p);
+    }
+    marker.bindPopup(popup);
+    marker.on('click', () => highlightStops(g.stops));
+    routeLayer.addLayer(marker);
+    g.marker = marker;
+  }
+  return groups;
+}
+
 async function drawGpx(path, request) {
   showMessage('Loading route…');
   try {
     const res = await fetchWithTimeout(path);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const lines = parseGpx(await res.text());
+    const text = await res.text();
+    const lines = parseGpx(text);
     if (request !== mapRequest) return;      // another route was tapped meanwhile
     if (!lines.length) throw new Error('No route points');
 
     routeLayer = L.featureGroup(lines.map(l => L.polyline(l, { color: '#2563a8', weight: 5 })));
     routeLayer.addTo(map);
+    const stops = window.orderStops ? window.orderStops(lines, parseStops(text)) : [];
+    state.mapGpx = { path, stops, groups: addStopMarkers(stops) };
     map.fitBounds(routeLayer.getBounds(), { padding: [20, 20] });
     showMessage('');
   } catch (err) {
@@ -161,10 +214,11 @@ function openMap({ route, gpx, label }) {
 
   const hasMap = ensureMap();
   clearRoute();
+  state.mapReady = Promise.resolve();
   if (!hasMap) {
     showMessage('The map could not be loaded.');
   } else if (gpx) {
-    drawGpx(gpx, request);
+    state.mapReady = drawGpx(gpx, request);
   } else {
     map.setView(KK_CENTRE, 12);
     showMessage('Map preview not available yet.');
@@ -181,6 +235,7 @@ function openMap({ route, gpx, label }) {
       if (hidden > 0) routeList.scrollTop += hidden + 8;
     }
   }
+  return state.mapReady;
 }
 
 // Desktop keeps a general KK view; mobile hides the panel
@@ -413,8 +468,10 @@ function buildBusCard(bus) {
         deselect();
         row.classList.add('selected');
         state.selectedDir = { card, row };
-        openMap({ route, gpx, label: `${badge ? `[${badge}] ` : ''}→ ${destination}` });
+        return openMap({ route, gpx, label: `${badge ? `[${badge}] ` : ''}→ ${destination}` });
       };
+      // Tapping a stop opens the map through the first direction that has a GPX file
+      if (gpx && !card.openBusMap) card.openBusMap = activate;
       row.addEventListener('click', activate);
       row.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
@@ -425,9 +482,102 @@ function buildBusCard(bus) {
   }
 
   card.appendChild(dirList);
+  const stops = buildStops(bus.stops, card);
+  if (stops) card.appendChild(stops);
   const places = buildPlaces(bus.tags);
   if (places) card.appendChild(places);
   return card;
+}
+
+// ─── Stops ────────────────────────────────────────────────────────────────────
+let stopsCount = 0;
+
+// A collapsed, numbered list of the bus's stops in route order; null when it has none.
+// Numbers are counted here, they are not saved in the data.
+function buildStops(list, card) {
+  const names = (Array.isArray(list) ? list : []).map(s => String(s || '').trim()).filter(Boolean);
+  if (!names.length) return null;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'places stops';
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'places-toggle';
+  toggle.textContent = `Stops (${names.length})`;
+
+  const panel = document.createElement('div');
+  panel.className = 'places-panel';
+  panel.id = `stops-${++stopsCount}`;
+  panel.hidden = true;
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', panel.id);
+
+  const note = document.createElement('p');
+  note.className = 'places-note';
+  note.textContent = card.openBusMap
+    ? 'In the order the bus goes. Tap a stop to see it on the map. Marked by the community; check the signs at the stop.'
+    : 'In the order the bus goes. Marked by the community; check the signs at the stop.';
+  panel.appendChild(note);
+
+  const ol = document.createElement('ol');
+  ol.className = 'stop-list';
+  const seen = {};
+  names.forEach((name, i) => {
+    const key = `${name}#${seen[name] = (seen[name] ?? -1) + 1}`;
+    const li = document.createElement('li');
+    li.className = 'stop-item';
+    li.dataset.key = key;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.innerHTML = '<span class="stop-num"></span><span class="stop-name"></span>';
+    btn.querySelector('.stop-num').textContent = i + 1;
+    btn.querySelector('.stop-name').textContent = name;
+    if (card.openBusMap) btn.addEventListener('click', () => focusStop(card, key));
+    else btn.disabled = true;
+    li.appendChild(btn);
+    ol.appendChild(li);
+  });
+  panel.appendChild(ol);
+
+  const setOpen = open => {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  toggle.addEventListener('click', () => setOpen(panel.hidden));
+  wrap.openList = () => setOpen(true);
+
+  wrap.append(toggle, panel);
+  return wrap;
+}
+
+// Marks the stops in the open card's list (used when a marker is tapped)
+function highlightStops(stops) {
+  const card = state.selectedDir?.card;
+  if (!card) return;
+  const keys = new Set(stops.map(s => s.key));
+  let first = null;
+  card.querySelectorAll('.stop-item').forEach(li => {
+    const on = keys.has(li.dataset.key);
+    li.classList.toggle('stop-active', on);
+    if (on && !first) first = li;
+  });
+  if (!first) return;
+  card.querySelector('.stops')?.openList();
+  const box = first.closest('.stop-list');
+  if (box) box.scrollTop = first.offsetTop - box.offsetTop - 8;
+}
+
+// Tapping a stop in the list: show the route's map if needed, then move to the stop
+async function focusStop(card, key) {
+  const sameRoute = state.selectedDir?.card === card && state.mapGpx;
+  if (!sameRoute) await card.openBusMap();
+  else await state.mapReady;
+  const group = state.mapGpx?.groups.find(g => g.stops.some(s => s.key === key));
+  if (!group || !map) return;
+  map.setView([group.lat, group.lon], Math.max(map.getZoom(), 16));
+  group.marker.openPopup();
+  highlightStops(group.stops.filter(s => s.key === key));
 }
 
 // ─── Places of interest ───────────────────────────────────────────────────────
