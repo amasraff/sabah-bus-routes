@@ -88,7 +88,7 @@
     btn.className = 'search-result';
     const rows = towards.map(t => {
       const { cls, label } = statusInfo(t.notes);
-      return `<span class="search-dir"><span>→ ${escHtml(list(t.destination).join(' · ') || 'Unknown')}</span>
+      return `<span class="search-dir"><span>→ ${escHtml(list(t.destination).join(' → ') || 'Unknown')}</span>
         <span class="bus-status ${cls}">${label}</span></span>`;
     }).join('');
     btn.innerHTML = `
