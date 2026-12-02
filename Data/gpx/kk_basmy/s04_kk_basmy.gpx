@@ -3,6 +3,10 @@
     <metadata>
         <name>S04</name>
     </metadata>
+    <wpt lat="6.024522" lon="116.156386">
+        <ele>8.410884686986112</ele>
+        <name>Pekan Manggatal</name>
+    </wpt>
     <wpt lat="6.023465" lon="116.153755">
         <ele>6.651802342669653</ele>
         <name>Wisma Chan Furniture</name>
@@ -10,10 +14,6 @@
     <wpt lat="6.023651" lon="116.153787">
         <ele>6.425992533331737</ele>
         <name>Opp. Wisma Chan Furniture</name>
-    </wpt>
-    <wpt lat="6.025243" lon="116.155462">
-        <ele>8.410884686986112</ele>
-        <name>Pekan Manggatal</name>
     </wpt>
     <wpt lat="6.025254" lon="116.155471">
         <ele>8.411961689575664</ele>
