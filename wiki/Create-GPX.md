@@ -7,3 +7,4 @@ Few considerations should be taken into account
 2. The start and end point should reflect the actual point of the vehicle.
 3. Use Point of Interest feature to indicate their official stops if any, leave blank if none
 4. Make it a loop if the transport starts and end at the same point every time and fixed route
+5. When exporting the file, do not tick the OpenStreetMap data option. It adds extra road information to every point of the route that other apps cannot read, so the file may fail to import (for example in OsmAnd).
