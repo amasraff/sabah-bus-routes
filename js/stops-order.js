@@ -26,8 +26,6 @@
     const isLoop = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 25;
 
     const seen = {};   // how many stops with this name came before (a name used twice means two passes)
-    const uses = {};   // how many stops share each name
-    for (const s of stops) uses[s.name] = (uses[s.name] || 0) + 1;
     const placed = stops.map((s, order) => {
       const q = proj(s.lat, s.lon);
       const near = [];
@@ -51,8 +49,7 @@
       }
       const occurrence = seen[s.name] = (seen[s.name] === undefined ? 0 : seen[s.name] + 1);
       let along = passes[Math.min(occurrence, passes.length - 1)].along;
-      // (a name used twice, e.g. the loop's start and its end, keeps its own place)
-      if (isLoop && uses[s.name] === 1 && total - along < 30) along = 0;
+      if (isLoop && total - along < 30) along = 0;
       return { ...s, along, order };
     });
     return placed.sort((a, b) => a.along - b.along || a.order - b.order);
