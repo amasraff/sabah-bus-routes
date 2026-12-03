@@ -1,0 +1,46 @@
+name: Sync Wiki
+
+# The wiki pages are kept as files in the "wiki" folder of this repository. When they change on main,
+# they are copied into the GitHub wiki, so the pages are edited here and the wiki follows.
+# Pages edited directly in the wiki's web editor are replaced the next time this runs.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'wiki/**'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-wiki
+  cancel-in-progress: false
+
+jobs:
+  sync_wiki:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Copy the wiki folder into the wiki
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -e
+          git clone "https://x-access-token:${TOKEN}@github.com/${REPO}.wiki.git" /tmp/wiki
+          rsync -a --delete --exclude '.git' wiki/ /tmp/wiki/
+          cd /tmp/wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki already matches the wiki folder."
+          else
+            git commit -m "docs: update wiki from the wiki folder"
+            git push origin HEAD
+          fi
