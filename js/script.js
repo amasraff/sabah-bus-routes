@@ -319,6 +319,10 @@ function renderRoutes(rawData) {
         ${region.description ? `<div class="region-desc">${escHtml(region.description)}</div>` : ''}
       </div>
     `;
+    const gpxFiles = [...new Set((region.buses || [])
+      .flatMap(b => [b.gpx, ...(b.towards || []).map(t => t.gpx)])
+      .map(gpxPath).filter(Boolean))];
+    if (gpxFiles.length) header.appendChild(buildPackButton(region.region, gpxFiles));
     group.appendChild(header);
 
     // Bus cards
