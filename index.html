@@ -315,11 +315,14 @@
 
     /* Other buses at the selected stop */
     #transferBox {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      display: flex; flex-direction: column; gap: 6px;
       padding: 7px 12px; font-size: 0.78rem; color: var(--muted);
       border-bottom: 1px solid var(--border); background: var(--surface);
     }
-    #transferBox[hidden] { display: none; }
+    #transferBox[hidden], .transfer-row[hidden] { display: none; }
+    .transfer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .transfer-walk { display: flex; align-items: center; gap: 10px; font-size: 0.74rem; }
+    .transfer-walk input { flex: 1; min-width: 80px; accent-color: var(--blue-mid); }
     .transfer-label { font-weight: 600; color: var(--text); }
     .transfer-chip {
       display: inline-flex; align-items: center; gap: 5px;
