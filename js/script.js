@@ -596,7 +596,8 @@ async function focusStop(card, key) {
 
 // ─── Other buses at a stop ────────────────────────────────────────────────────
 const TRANSFER_COLOURS = ['#ea580c', '#16a34a', '#9333ea', '#db2777', '#0d9488', '#ca8a04', '#dc2626', '#0284c7'];
-const TRANSFER_RADIUS = 50;   // metres: stops this close count as the same place (or the other side of the road)
+const SAME_PLACE = 50;        // metres: this close is the same stop, or the other side of the road
+state.walkMetres = 300;       // how far the owner or rider is willing to walk (the slider)
 
 const transferBox = document.createElement('div');
 transferBox.id = 'transferBox';
@@ -609,7 +610,7 @@ function metresBetween(a, b) {
   return Math.hypot(dx, dy);
 }
 
-// Each bus's route is fetched once, the first time a stop is selected
+// Each bus's route is fetched once, the first time it is needed
 function loadGeometry(info) {
   if (!info.geo) {
     info.geo = fetchWithTimeout(info.gpx)
@@ -622,6 +623,7 @@ function loadGeometry(info) {
 
 function resetTransfers() {
   if (state.transferLayer) { state.transferLayer.remove(); state.transferLayer = null; }
+  state.transferItems = [];
   transferBox.hidden = true;
   transferBox.innerHTML = '';
 }
@@ -637,7 +639,74 @@ function layoutAfterTransfers() {
   if (!isDesktop()) routeList.style.paddingBottom = `${mapPanel.offsetHeight}px`;
 }
 
-// Shows the other buses that stop at (or across the road from) the selected stop, and draws their routes
+function setItemShown(item, on) {
+  item.shown = on;
+  if (!state.transferLayer) return;
+  if (on) state.transferLayer.addLayer(item.layer);
+  else state.transferLayer.removeLayer(item.layer);
+}
+
+function transferChip(item, here, extra) {
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'transfer-chip';
+  chip.setAttribute('aria-pressed', String(item.shown));
+  const dot = document.createElement('span');
+  dot.className = 'transfer-dot';
+  dot.style.background = item.colour;
+  const name = document.createElement('span');
+  name.textContent = item.card.busInfo.badge || 'Bus';
+  chip.append(dot, name);
+  const note = [];
+  if (!here.includes(item.stop.name)) note.push(item.stop.name);
+  if (extra) note.push(extra);
+  if (note.length) {
+    const n = document.createElement('span');
+    n.className = 'transfer-note';
+    n.textContent = note.join(' · ');
+    chip.appendChild(n);
+  }
+  chip.title = `Show or hide the route of ${item.card.busInfo.badge || 'this bus'}`;
+  chip.addEventListener('click', () => {
+    setItemShown(item, !item.shown);
+    chip.setAttribute('aria-pressed', String(item.shown));
+  });
+  return chip;
+}
+
+// Fills the two rows of chips; called again when the walking slider moves
+function renderTransferRows(sameRow, nearRow) {
+  const items = state.transferItems || [];
+  const here = state.transferHere || [];
+  const same = items.filter(i => i.dist <= SAME_PLACE);
+  const near = items.filter(i => i.dist > SAME_PLACE && i.dist <= state.walkMetres).sort((a, b) => a.dist - b.dist);
+
+  // Nearby routes that fall out of range leave the map
+  for (const i of items) if (i.dist > SAME_PLACE && i.dist > state.walkMetres && i.shown) setItemShown(i, false);
+
+  sameRow.replaceChildren();
+  if (same.length) {
+    const label = document.createElement('span');
+    label.className = 'transfer-label';
+    label.textContent = 'Also stops here:';
+    sameRow.appendChild(label);
+    same.forEach(i => sameRow.appendChild(transferChip(i, here)));
+  } else {
+    sameRow.textContent = 'No other bus stops here.';
+  }
+
+  nearRow.replaceChildren();
+  nearRow.hidden = !near.length;
+  if (near.length) {
+    const label = document.createElement('span');
+    label.className = 'transfer-label';
+    label.textContent = 'Nearby stops:';
+    nearRow.appendChild(label);
+    near.forEach(i => nearRow.appendChild(transferChip(i, here, `${Math.round(i.dist)} m`)));
+  }
+}
+
+// Shows the other buses that stop at the selected stop (and nearby ones), and draws their routes
 async function showTransfers(group) {
   const request = ++state.transferRequest;
   resetTransfers();
@@ -650,59 +719,51 @@ async function showTransfers(group) {
   const loaded = await Promise.allSettled(others.map(c => loadGeometry(c.busInfo)));
   if (request !== state.transferRequest) return;
 
-  const matches = [];
+  state.transferLayer = L.featureGroup().addTo(map);
+  state.transferHere = group.stops.map(s => s.name);
+  state.transferItems = [];
   others.forEach((card, i) => {
     if (loaded[i].status !== 'fulfilled') return;
     const geo = loaded[i].value;
-    const near = geo.stops.filter(s => metresBetween(s, group) <= TRANSFER_RADIUS);
-    if (near.length) matches.push({ card, geo, near });
-  });
-
-  transferBox.innerHTML = '';
-  if (!matches.length) {
-    transferBox.textContent = 'No other bus stops here.';
-    layoutAfterTransfers();
-    return;
-  }
-
-  const label = document.createElement('span');
-  label.className = 'transfer-label';
-  label.textContent = 'Also stops here:';
-  transferBox.appendChild(label);
-
-  state.transferLayer = L.featureGroup().addTo(map);
-  const here = group.stops.map(s => s.name);
-  matches.forEach((m, i) => {
-    const colour = TRANSFER_COLOURS[i % TRANSFER_COLOURS.length];
-    const lines = L.featureGroup(m.geo.lines.map(l =>
-      L.polyline(l, { color: colour, weight: 4, opacity: 0.8, dashArray: '8 6', interactive: false })));
-    state.transferLayer.addLayer(lines);
-
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'transfer-chip';
-    chip.setAttribute('aria-pressed', 'true');
-    const dot = document.createElement('span');
-    dot.className = 'transfer-dot';
-    dot.style.background = colour;
-    const name = document.createElement('span');
-    name.textContent = m.card.busInfo.badge || 'Bus';
-    chip.append(dot, name);
-    const otherName = m.near[0].name;
-    if (!here.includes(otherName)) {
-      const note = document.createElement('span');
-      note.className = 'transfer-note';
-      note.textContent = otherName;
-      chip.appendChild(note);
+    let stop = null, dist = Infinity;
+    for (const s of geo.stops) {
+      const d = metresBetween(s, group);
+      if (d < dist) { stop = s; dist = d; }
     }
-    chip.title = `Show or hide the route of ${m.card.busInfo.badge || 'this bus'}`;
-    chip.addEventListener('click', () => {
-      const on = !state.transferLayer.hasLayer(lines);
-      if (on) state.transferLayer.addLayer(lines); else state.transferLayer.removeLayer(lines);
-      chip.setAttribute('aria-pressed', String(on));
-    });
-    transferBox.appendChild(chip);
+    if (!stop || dist > 800) return;      // the slider never goes further than this
+    const colour = TRANSFER_COLOURS[state.transferItems.length % TRANSFER_COLOURS.length];
+    const layer = L.featureGroup(geo.lines.map(l =>
+      L.polyline(l, { color: colour, weight: 4, opacity: 0.8, dashArray: '8 6', interactive: false })));
+    const item = { card, geo, stop, dist, colour, layer, shown: false };
+    state.transferItems.push(item);
+    if (dist <= SAME_PLACE) setItemShown(item, true);
   });
+
+  transferBox.replaceChildren();
+  const sameRow = document.createElement('div');
+  sameRow.className = 'transfer-row';
+  const nearRow = document.createElement('div');
+  nearRow.className = 'transfer-row';
+  const walk = document.createElement('label');
+  walk.className = 'transfer-walk';
+  const walkText = document.createElement('span');
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '50';
+  slider.max = '800';
+  slider.step = '50';
+  slider.value = String(state.walkMetres);
+  const showWalk = () => { walkText.textContent = `Walking distance: ${state.walkMetres} m`; };
+  showWalk();
+  slider.addEventListener('input', () => {
+    state.walkMetres = Number(slider.value);
+    showWalk();
+    renderTransferRows(sameRow, nearRow);
+    routeLayer?.eachLayer(l => l.bringToFront?.());
+  });
+  walk.append(walkText, slider);
+  transferBox.append(sameRow, nearRow, walk);
+  renderTransferRows(sameRow, nearRow);
   routeLayer?.eachLayer(l => l.bringToFront?.());
   layoutAfterTransfers();
 }
