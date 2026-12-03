@@ -7,7 +7,7 @@
             "uid": "001",
             "busName": "S01",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s01_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s01.gpx",
             "towards": [
                 {
                     "destination": [
@@ -71,7 +71,7 @@
             "uid": "002",
             "busName": "S02",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s02_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s02.gpx",
             "towards": [
                 {
                     "destination": [
@@ -132,7 +132,7 @@
             "uid": "003",
             "busName": "S03",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s03_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s03.gpx",
             "towards": [
                 {
                     "destination": [
@@ -208,7 +208,7 @@
             "uid": "004",
             "busName": "S04",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s04_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s04.gpx",
             "towards": [
                 {
                     "destination": [
@@ -281,7 +281,7 @@
             "uid": "005",
             "busName": "S05",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s05_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s05.gpx",
             "towards": [
                 {
                     "destination": [
@@ -335,7 +335,7 @@
             "uid": "006",
             "busName": "S06",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s06_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s06.gpx",
             "towards": [
                 {
                     "destination": [
@@ -389,7 +389,7 @@
             "uid": "007",
             "busName": "S07",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s07_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s07.gpx",
             "towards": [
                 {
                     "destination": [
@@ -440,7 +440,7 @@
             "uid": "008",
             "busName": "S08",
             "operator": "Jaguh Bayu",
-            "gpx": "Data/gpx/kk_basmy/s08_kk_basmy.gpx",
+            "gpx": "Data/gpx/kk_basmy/basmy_s08.gpx",
             "towards": [
                 {
                     "destination": [
