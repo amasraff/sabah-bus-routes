@@ -51,29 +51,6 @@
             "colour": "",
             "remark": "",
             "date_check": "2024-11-11"
-        },
-        {
-            "uid": "003",
-            "busName": "12",
-            "operator": "",
-            "gpx": "",
-            "towards": [
-                {
-                    "destination": "dsf",
-                    "route": "",
-                    "gpx": "",
-                    "notes": "None"
-                },
-                {
-                    "destination": "dsa",
-                    "route": "",
-                    "gpx": "",
-                    "notes": "undef"
-                }
-            ],
-            "colour": "None",
-            "remark": "5465",
-            "date_check": "254865"
         }
     ]
 }
