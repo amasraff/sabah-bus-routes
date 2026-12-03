@@ -701,8 +701,8 @@ function selectCity(cityName) {
 
 async function init() {
   try {
-    console.log('[sabah-bus] fetching city.json');
-    const res = await fetchWithTimeout('city.json');
+    console.log('[sabah-bus] fetching Data/city.json');
+    const res = await fetchWithTimeout('Data/city.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     console.log('[sabah-bus] city.json:', data);
@@ -710,7 +710,7 @@ async function init() {
     state.cities = data.city || {};
     const cityNames = Object.keys(state.cities);
 
-    if (!cityNames.length) { showError('No cities found in city.json.'); return; }
+    if (!cityNames.length) { showError('No cities found in Data/city.json.'); return; }
 
     if (cityNames.length === 1) {
       selectCity(cityNames[0]);

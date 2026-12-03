@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths:
       - 'Data/gpx/**'
-      - 'stops-order.js'
+      - 'js/stops-order.js'
       - '.github/scripts/sync_stops.js'
   workflow_dispatch:
 
