@@ -8,6 +8,9 @@ const state = {
   selectedDir: null,
   mapGpx: null,        // stops drawn on the map for the open route
   mapReady: Promise.resolve(),
+  transferCards: [],   // bus cards of the open region, used to find other buses at a stop
+  transferLayer: null, // other buses' routes drawn for the selected stop
+  transferRequest: 0,
   sortBy: 'number',    // 'number' or 'uid'; resets on reload
 };
 
@@ -94,6 +97,7 @@ function ensureMap() {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+    map.on('click', () => clearTransfers());
   }
   map.invalidateSize();
   return true;
@@ -105,6 +109,7 @@ function clearRoute() {
     routeLayer = null;
   }
   state.mapGpx = null;
+  clearTransfers();
 }
 
 function showMessage(msg) {
@@ -172,7 +177,7 @@ function addStopMarkers(stops) {
       popup.appendChild(p);
     }
     marker.bindPopup(popup);
-    marker.on('click', () => highlightStops(g.stops));
+    marker.on('click', () => { highlightStops(g.stops); showTransfers(g); });
     routeLayer.addLayer(marker);
     g.marker = marker;
   }
@@ -300,6 +305,7 @@ function renderRoutes(rawData) {
 
   routeList.innerHTML = '';
   state.selectedDir = null;
+  state.transferCards = [];
   hideMap();
 
   if (regions.some(r => r.buses.length)) routeList.appendChild(buildSortBar());
@@ -338,6 +344,7 @@ function renderRoutes(rawData) {
       const cards = buses.map(bus => {
         const card = buildBusCard(bus);
         card.dataset.position = position++;
+        state.transferCards.push(card);
         return { bus, card };
       });
       grid.sortCards = () => {
@@ -417,9 +424,11 @@ function buildBusCard(bus) {
     gpx:   gpxPath(perDirection ? dir.gpx : bus.gpx),
   });
   const hasAny  = towards.some(t => { const l = linksFor(t); return l.route || l.gpx; });
+  const firstGpx = towards.map(t => linksFor(t).gpx).find(Boolean) || null;
 
   const card = document.createElement('div');
   card.className = 'bus-card' + (hasAny ? '' : ' no-route');
+  card.busInfo = { badge, gpx: firstGpx, hasStops: Array.isArray(bus.stops) && bus.stops.length > 0, geo: null };
 
   // Badge + UID + remark
   const top = document.createElement('div');
@@ -582,6 +591,120 @@ async function focusStop(card, key) {
   map.setView([group.lat, group.lon], Math.max(map.getZoom(), 16));
   group.marker.openPopup();
   highlightStops(group.stops.filter(s => s.key === key));
+  showTransfers(group);
+}
+
+// ─── Other buses at a stop ────────────────────────────────────────────────────
+const TRANSFER_COLOURS = ['#ea580c', '#16a34a', '#9333ea', '#db2777', '#0d9488', '#ca8a04', '#dc2626', '#0284c7'];
+const TRANSFER_RADIUS = 50;   // metres: stops this close count as the same place (or the other side of the road)
+
+const transferBox = document.createElement('div');
+transferBox.id = 'transferBox';
+transferBox.hidden = true;
+mapPanel.insertBefore(transferBox, document.getElementById('map'));
+
+function metresBetween(a, b) {
+  const dy = (a.lat - b.lat) * 110574;
+  const dx = (a.lon - b.lon) * 111320 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(dx, dy);
+}
+
+// Each bus's route is fetched once, the first time a stop is selected
+function loadGeometry(info) {
+  if (!info.geo) {
+    info.geo = fetchWithTimeout(info.gpx)
+      .then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.text(); })
+      .then(text => ({ lines: parseGpx(text), stops: parseStops(text) }))
+      .catch(err => { info.geo = null; throw err; });
+  }
+  return info.geo;
+}
+
+function resetTransfers() {
+  if (state.transferLayer) { state.transferLayer.remove(); state.transferLayer = null; }
+  transferBox.hidden = true;
+  transferBox.innerHTML = '';
+}
+
+function clearTransfers() {
+  state.transferRequest++;
+  resetTransfers();
+}
+
+function layoutAfterTransfers() {
+  if (!map) return;
+  map.invalidateSize();
+  if (!isDesktop()) routeList.style.paddingBottom = `${mapPanel.offsetHeight}px`;
+}
+
+// Shows the other buses that stop at (or across the road from) the selected stop, and draws their routes
+async function showTransfers(group) {
+  const request = ++state.transferRequest;
+  resetTransfers();
+  const current = state.selectedDir?.card;
+  const others = state.transferCards.filter(c => c !== current && c.busInfo?.gpx && c.busInfo.hasStops);
+  if (!others.length || !map) return;
+
+  transferBox.textContent = 'Checking other buses…';
+  transferBox.hidden = false;
+  const loaded = await Promise.allSettled(others.map(c => loadGeometry(c.busInfo)));
+  if (request !== state.transferRequest) return;
+
+  const matches = [];
+  others.forEach((card, i) => {
+    if (loaded[i].status !== 'fulfilled') return;
+    const geo = loaded[i].value;
+    const near = geo.stops.filter(s => metresBetween(s, group) <= TRANSFER_RADIUS);
+    if (near.length) matches.push({ card, geo, near });
+  });
+
+  transferBox.innerHTML = '';
+  if (!matches.length) {
+    transferBox.textContent = 'No other bus stops here.';
+    layoutAfterTransfers();
+    return;
+  }
+
+  const label = document.createElement('span');
+  label.className = 'transfer-label';
+  label.textContent = 'Also stops here:';
+  transferBox.appendChild(label);
+
+  state.transferLayer = L.featureGroup().addTo(map);
+  const here = group.stops.map(s => s.name);
+  matches.forEach((m, i) => {
+    const colour = TRANSFER_COLOURS[i % TRANSFER_COLOURS.length];
+    const lines = L.featureGroup(m.geo.lines.map(l =>
+      L.polyline(l, { color: colour, weight: 4, opacity: 0.8, dashArray: '8 6', interactive: false })));
+    state.transferLayer.addLayer(lines);
+
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'transfer-chip';
+    chip.setAttribute('aria-pressed', 'true');
+    const dot = document.createElement('span');
+    dot.className = 'transfer-dot';
+    dot.style.background = colour;
+    const name = document.createElement('span');
+    name.textContent = m.card.busInfo.badge || 'Bus';
+    chip.append(dot, name);
+    const otherName = m.near[0].name;
+    if (!here.includes(otherName)) {
+      const note = document.createElement('span');
+      note.className = 'transfer-note';
+      note.textContent = otherName;
+      chip.appendChild(note);
+    }
+    chip.title = `Show or hide the route of ${m.card.busInfo.badge || 'this bus'}`;
+    chip.addEventListener('click', () => {
+      const on = !state.transferLayer.hasLayer(lines);
+      if (on) state.transferLayer.addLayer(lines); else state.transferLayer.removeLayer(lines);
+      chip.setAttribute('aria-pressed', String(on));
+    });
+    transferBox.appendChild(chip);
+  });
+  routeLayer?.eachLayer(l => l.bringToFront?.());
+  layoutAfterTransfers();
 }
 
 // ─── Places of interest ───────────────────────────────────────────────────────
