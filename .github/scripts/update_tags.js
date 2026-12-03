@@ -115,7 +115,7 @@ function setTags(bus, tags) {
 
 function updateTags(body, root = '.') {
   const fields = parseBody(body);
-  const city = JSON.parse(fs.readFileSync(path.join(root, 'city.json'), 'utf8'));
+  const city = JSON.parse(fs.readFileSync(path.join(root, 'Data', 'city.json'), 'utf8'));
   const category = Object.values(city.city).flat().find(c => c.label === fields['Category']);
   if (!category) throw new InputError('Unknown category.');
 

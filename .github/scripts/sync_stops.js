@@ -6,7 +6,7 @@
 // except that an old "stops" list is emptied.
 const fs = require('fs');
 const path = require('path');
-const { orderStops } = require('../../stops-order.js');
+const { orderStops } = require('../../js/stops-order.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 
@@ -104,7 +104,7 @@ function syncFile(file) {
 
 function run() {
   const dir = path.join(ROOT, 'Data');
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && !f.startsWith('_')).map(f => path.join(dir, f));
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.json') && !f.startsWith('_') && f !== 'city.json').map(f => path.join(dir, f));
   const changes = files.flatMap(syncFile);
   console.log(changes.length ? changes.join('\n') : 'Stops already match the GPX files.');
   if (process.env.GITHUB_OUTPUT) {
