@@ -47,7 +47,7 @@ body:
     id: route_1
     attributes:
       label: Route 1
-      description: "Google Maps link for Destination 1. [How to generate a route link](https://github.com/amasraff/sabah-bus-routes/wiki/Create-Route--Link)"
+      description: "Google Maps link for Destination 1. [How to generate a route link](https://github.com/amasraff/sabah-bus-routes/wiki/Create-Google-Map-Route--Link)"
       placeholder: "https://maps.app.goo.gl/..."
   - type: dropdown
     id: notes_1
@@ -74,7 +74,7 @@ body:
     id: route_2
     attributes:
       label: Route 2
-      description: "Google Maps link for Destination 2. [How to generate a route link](https://github.com/amasraff/sabah-bus-routes/wiki/Create-Route--Link)"
+      description: "Google Maps link for Destination 2. [How to generate a route link](https://github.com/amasraff/sabah-bus-routes/wiki/Create-Google-Map-Route--Link)"
       placeholder: "https://maps.app.goo.gl/..."
   - type: dropdown
     id: notes_2
