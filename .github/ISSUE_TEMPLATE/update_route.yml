@@ -39,7 +39,7 @@ body:
     id: new_route
     attributes:
       label: New Route Link
-      description: "Updated Google Maps link. [How to generate a route link](https://github.com/amasraff/sabah-bus-routes/wiki/Create-Route--Link)"
+      description: "Updated Google Maps link. [How to generate a route link](https://github.com/amasraff/sabah-bus-routes/wiki/Create-Google-Map-Route--Link)"
       placeholder: "https://maps.app.goo.gl/..."
   - type: dropdown
     id: new_notes
