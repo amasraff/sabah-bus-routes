@@ -14,6 +14,12 @@
             <license>https://creativecommons.org/licenses/by-nc/4.0/</license>
         </copyright>
     </metadata>
+    <wpt lat="5.977075" lon="116.069287">
+        <name>Kota Kinabalu</name>
+    </wpt>
+    <wpt lat="5.942934" lon="116.10295">
+        <name>Beverly Hills</name>
+    </wpt>
     <trk>
         <name>KK Local Bus 12</name>
         <trkseg>
