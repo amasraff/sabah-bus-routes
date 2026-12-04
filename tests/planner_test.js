@@ -142,11 +142,25 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   const a = all.find(s => s.name === 'Pekan Manggatal'), z = all.find(s => s.name === 'Luyang Plaza');
   const alts = planner.planAlternatives(routes, a, z, 300);
   let sorted = true;
-  for (let i = 1; i < alts.length; i++) if (alts[i].changes < alts[i - 1].changes || (alts[i].changes === alts[i - 1].changes && alts[i].cost < alts[i - 1].cost)) sorted = false;
-  ok(alts.length >= 2 && sorted, 'alternatives are ranked by changes, then cost (' + alts.map(t => t.changes).join(',') + ')');
+  const back = t => t.legs.some(l => l.passesTerminal) ? 1 : 0;
+  for (let i = 1; i < alts.length; i++) {
+    const p = alts[i - 1], q = alts[i];
+    if (q.changes < p.changes || (q.changes === p.changes && (back(q) < back(p) || (back(q) === back(p) && q.cost < p.cost)))) sorted = false;
+  }
+  ok(alts.length >= 2 && sorted, 'alternatives are ranked by changes, then going back round the loop last, then cost (' + alts.map(t => t.changes).join(',') + ')');
   const al = all.find(s => s.name === 'Alamesra I'), sicc = all.find(s => s.name === 'SICC');
   const direct = planner.planAlternatives(routes, al, sicc, 300).filter(t => t.changes === 0).length;
   ok(direct >= 2 && planner.planAlternatives(routes, al, sicc, 300)[0].changes === 0, 'direct trips come first (' + direct + ' direct)');
+}
+
+
+// Among trips with the same number of changes, one that goes back round the loop is listed after one that does not
+{
+  const all = routes.flatMap(r => r.stops);
+  const al = all.find(s => s.name === 'Alamesra I'), sicc = all.find(s => s.name === 'SICC');
+  const alts = planner.planAlternatives(routes, al, sicc, 300).filter(t => t.changes === 0);
+  const flags = alts.map(t => t.legs.some(l => l.passesTerminal));
+  ok(flags.includes(true) && flags.indexOf(true) > flags.lastIndexOf(false), 'direct trips going back round the loop come last (' + flags.join(',') + ')');
 }
 
 console.log('failures', fail);
