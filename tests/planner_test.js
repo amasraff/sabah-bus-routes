@@ -102,5 +102,18 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(t && t.changes === 0, 'Alamesra I to SICC needs no change of bus');
 }
 
+
+// Alternatives: Alamesra I to SICC lists S02 and S04; direct-only never changes buses
+{
+  const al = routes.flatMap(r => r.stops).find(s => s.name === 'Alamesra I');
+  const sicc = routes.flatMap(r => r.stops).find(s => s.name === 'SICC');
+  const buses = t => t.legs.filter(l => l.type === 'ride').map(l => l.label).join('+');
+  const alts = planner.planAlternatives(routes, al, sicc, 300);
+  ok(alts.length >= 2 && alts[0].cost <= alts[1].cost, 'alternatives are listed cheapest first (' + alts.map(buses) + ')');
+  ok(alts.some(t => buses(t) === 'S04'), 'S04 is listed as an alternative');
+  ok(new Set(alts.map(buses)).size === alts.length, 'no duplicate alternatives');
+  ok(planner.planAlternatives(routes, al, sicc, 300, { noChange: true }).every(t => t.changes === 0), 'direct only: no changes');
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);

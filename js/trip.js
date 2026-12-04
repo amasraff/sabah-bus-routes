@@ -18,6 +18,9 @@ const trip = {
   hint: null,
   button: null,
   request: 0,         // newest planning request; older ones are ignored when they finish
+  change: true,       // may the trip change from one bus to another
+  trips: [],          // the best trip and the alternatives
+  choice: 0,
   walk: 300,          // own walking distance, so a long walk here doesn't change the nearby-stops row
 };
 
@@ -121,10 +124,18 @@ function buildTripBox() {
   box.syncWalk = () => { trip.slider = slider; slider.value = String(trip.walk); showWalk(); };
   walk.append(walkText, slider);
 
+  const changeBox = tripEl('label', 'trip-check');
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.checked = true;
+  check.addEventListener('change', () => { trip.change = check.checked; tripReplan(); });
+  box.syncChange = () => { check.checked = trip.change; };
+  changeBox.append(check, tripEl('span', '', ' Allow changing buses (untick for direct trips only)'));
+
   trip.result = tripEl('div', 'trip-result');
   trip.result.setAttribute('aria-live', 'polite');
 
-  box.append(head, trip.hint, field('from', 'A', 'From: stop name'), field('to', 'B', 'To: stop name'), swap, walk, trip.result, datalist);
+  box.append(head, trip.hint, field('from', 'A', 'From: stop name'), field('to', 'B', 'To: stop name'), swap, walk, changeBox, trip.result, datalist);
   mapPanel.insertBefore(box, document.getElementById('map'));
   trip.box = box;
   return box;
@@ -171,6 +182,7 @@ function tripSetPoint(which, point) {
 
 async function tripFromName(which, text) {
   const name = text.trim().toLowerCase();
+  if (trip[which]?.name && trip[which].name.toLowerCase() === name) return;   // already set (the browser repeats 'change' on blur)
   if (!name) { trip[which] = null; tripPlacePin(which); tripReplan(); return; }
   const routes = await tripRoutes();
   let found = null;
@@ -233,7 +245,8 @@ async function tripReplan() {
   const routes = await tripRoutes();
   if (!trip.open || request !== trip.request) return;
   if (!routes.length) { tripMessage('No routes with stops are available here yet.'); return; }
-  const result = window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk);
+  const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change });
+  const result = trips[0] || null;
   if (!result) {
     // A pin is too far from every stop: offer the closest stops, whatever the walking distance
     const far = [['A', 'from'], ['B', 'to']].map(([n, w]) => [n, w, tripNearest(trip[w], routes, 4)]).filter(([, , list]) => list[0].metres > trip.walk);
@@ -266,7 +279,33 @@ async function tripReplan() {
       return;
     }
   }
-  tripShow(result);
+  if (!result && !trip.change && window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk)) {
+    tripMessage('No direct bus between A and B. Tick "Allow changing buses" to see trips with a change.');
+    return;
+  }
+  trip.trips = trips;
+  tripShowChoice(0);
+}
+
+// Show one of the trips, with a row of buttons to switch between the best and the alternatives
+function tripShowChoice(index) {
+  trip.choice = index;
+  if (trip.layer) { trip.layer.remove(); trip.layer = null; }
+  tripShow(trip.trips[index] || null);
+  if (trip.trips.length > 1) {
+    const row = tripEl('div', 'trip-choices');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', 'Trip options');
+    trip.trips.forEach((t, i) => {
+      const buses = t.legs.filter(l => l.type === 'ride').map(l => l.label).join(' + ');
+      const btn = tripEl('button', 'trip-btn' + (i === index ? ' active' : ''), `${i === 0 ? 'Best: ' : ''}${buses} · ${t.minutes} min`);
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(i === index));
+      btn.addEventListener('click', () => tripShowChoice(i));
+      row.appendChild(btn);
+    });
+    trip.result.prepend(row);
+  }
 }
 
 function tripShow(result) {
@@ -339,6 +378,7 @@ async function openTrip() {
   mapActions.hidden = true;
   trip.box.hidden = false;
   trip.box.syncWalk();
+  trip.box.syncChange();
   trip.result.replaceChildren();
   tripShowNames();
   tripHint('Tap the map to set the start (A), then the end (B). You can also type a stop name, or drag a pin.');
