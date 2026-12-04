@@ -339,7 +339,6 @@ function showChoice(index) {
   trip.choice = index;
   clearLayers();
   ui.result.replaceChildren();
-  drawStops();
   trip.layer = L.featureGroup().addTo(map);
   trip.trips.forEach((t, i) => {
     const selected = i === index;
@@ -352,6 +351,31 @@ function showChoice(index) {
     if (!selected) section.addEventListener('click', () => showChoice(i));
     ui.result.appendChild(section);
   });
+  drawStops();   // after the route, so the dots sit on top of its line
+}
+
+// Small arrows along a ride, pointing the way the bus goes (shown from zoom 13 up, so they don't crowd a wide view)
+const ARROW_EVERY = 350;   // metres between arrows
+function arrowsAlong(path, colour) {
+  const out = [];
+  let since = ARROW_EVERY / 2;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    const d = window.tripPlanner.metres({ lat: a[0], lon: a[1] }, { lat: b[0], lon: b[1] });
+    since += d;
+    if (since < ARROW_EVERY || d < 1) continue;
+    since = 0;
+    const dy = (b[0] - a[0]) * 110574, dx = (b[1] - a[1]) * 111320 * Math.cos(a[0] * Math.PI / 180);
+    const bearing = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+    const icon = L.divIcon({
+      className: 'trip-arrow-wrap',
+      html: `<svg width="16" height="16" viewBox="0 0 14 14" style="transform:rotate(${bearing.toFixed(0)}deg)" aria-hidden="true"><path d="M7 1 L12 12 L7 9 L2 12 Z" fill="#fff" stroke="${colour}" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+    out.push(L.marker([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], { icon, interactive: false, keyboard: false }));
+  }
+  return out;
 }
 
 function renderTrip(result, box, selected) {
@@ -384,6 +408,7 @@ function renderTrip(result, box, selected) {
       path = leg.path;
       if (selected) {
         trip.layer.addLayer(L.polyline(path, { color: colour, weight: 6, opacity: 0.9, interactive: false }));
+        for (const m of arrowsAlong(path, colour)) trip.layer.addLayer(m);
         for (const s of [leg.fromStop, leg.toStop]) {
           trip.layer.addLayer(L.circleMarker([s.lat, s.lon], { radius: 6, color: colour, weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(s.name));
         }
@@ -419,6 +444,8 @@ function initMap() {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
+  map.getContainer().classList.toggle('few-arrows', map.getZoom() < 13);
+  map.on('zoomend', () => map.getContainer().classList.toggle('few-arrows', map.getZoom() < 13));
   map.on('click', e => {
     if (trip.picking) setPoint(trip.picking, { lat: e.latlng.lat, lon: e.latlng.lng, name: null });
   });
