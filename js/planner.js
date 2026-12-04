@@ -4,7 +4,7 @@
 // It only uses what the site already has: each bus's route line and its stops in order.
 // Used by the site (script.js) and tested in Node (tests/planner_test.js).
 (function (root) {
-  const WALK_COST = 2;      // walking counts double, riding counts once (metres)
+  const WALK_COST = 4;      // walking counts 4x riding (metres), so the stop nearest B wins over riding on to a farther one
   const BOARD_COST = 1200;  // each time a bus is boarded counts as this many metres (waiting)
   const BUS_M_PER_MIN = 300;   // about 18 km/h, for the rough time estimate only
   const WALK_M_PER_MIN = 80;

@@ -81,5 +81,16 @@ ok(needsChange >= 1, 'some trips use a change of bus');
 // Print an example
 const ex = planner.plan(routes, stop('S01', 'KK Sentral'), s01.stops[15], 300);
 console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.fromStop.name} -> ${l.toStop.name} (${l.stops} stops, ${Math.round(l.metres)} m)` : `walk ${Math.round(l.metres)} m`)), ex.minutes + ' min');
+
+// The stop nearest B wins over riding on to a farther stop: 1 Borneo to SICC by S04 ends at Pelabuhan Lama, not Tamu KPD
+{
+  const s04 = routes.find(r => r.label === 'S04');
+  const sicc = routes.flatMap(r => r.stops).find(s => s.name === 'SICC');
+  const from = s04.stops.find(s => /1 Borneo/.test(s.name));
+  const t = planner.plan([s04], from, sicc, 1500);
+  const ride = t && t.legs.find(l => l.type === 'ride');
+  ok(ride && ride.toStop.name === 'Pelabuhan Lama', 'S04 to SICC gets off at the closest stop (Pelabuhan Lama)');
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);

@@ -212,6 +212,19 @@ function tripDistance(m) {
   return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`;
 }
 
+// The closest few stops to a point (one per spot, so same-place stops don't fill the list)
+function tripNearest(p, routes, count) {
+  const all = routes.flatMap(r => r.stops).map(s => ({ name: s.name, lat: s.lat, lon: s.lon, metres: window.tripPlanner.metres(p, s) }));
+  all.sort((a, b) => a.metres - b.metres);
+  const picked = [];
+  for (const s of all) {
+    if (picked.some(q => q.name === s.name || window.tripPlanner.metres(q, s) < 40)) continue;
+    picked.push(s);
+    if (picked.length === count) break;
+  }
+  return picked;
+}
+
 async function tripReplan() {
   const request = ++trip.request;
   if (trip.layer) { trip.layer.remove(); trip.layer = null; }
@@ -222,18 +235,34 @@ async function tripReplan() {
   if (!routes.length) { tripMessage('No routes with stops are available here yet.'); return; }
   const result = window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk);
   if (!result) {
-    // Usually a pin is too far from every stop: say which one and by how much
-    const near = p => Math.min(...routes.flatMap(r => r.stops.map(s => window.tripPlanner.metres(p, s))));
-    const far = [['A', trip.from], ['B', trip.to]].map(([n, p]) => [n, Math.round(near(p))]).filter(([, m]) => m > trip.walk);
+    // A pin is too far from every stop: offer the closest stops, whatever the walking distance
+    const far = [['A', 'from'], ['B', 'to']].map(([n, w]) => [n, w, tripNearest(trip[w], routes, 4)]).filter(([, , list]) => list[0].metres > trip.walk);
     if (far.length) {
-      const parts = far.map(([n, m]) => `${n} is ${tripDistance(m)} from the nearest stop`).join(' and ');
-      tripMessage(`${parts}, but walking distance is set to ${trip.walk} m.`);
-      const need = Math.min(3000, Math.ceil(Math.max(...far.map(([, m]) => m)) / 50) * 50);
-      const more = tripEl('button', 'trip-btn', `Allow walking up to ${tripDistance(need)}`);
-      more.type = 'button';
-      more.addEventListener('click', () => { trip.walk = need; trip.slider.value = String(need); trip.slider.dispatchEvent(new Event('input')); });
-      trip.result.appendChild(more);
-      if (need >= 3000 && far.some(([, m]) => m > 3000)) trip.result.appendChild(tripEl('p', 'trip-note', 'That is too far from any stop. Move the pin closer to a route.'));
+      trip.result.replaceChildren();
+      trip.layer = L.featureGroup().addTo(map);
+      for (const [n, which, list] of far) {
+        trip.result.appendChild(tripEl('p', 'trip-note', `${n} is ${tripDistance(list[0].metres)} from the nearest stop (walking distance is ${trip.walk} m). Closest stops, tap one to use it:`));
+        const row = tripEl('div', 'trip-choices');
+        for (const stop of list) {
+          const btn = tripEl('button', 'trip-btn', `${stop.name} · ${tripDistance(stop.metres)}`);
+          btn.type = 'button';
+          btn.addEventListener('click', () => { tripSetPoint(which, { lat: stop.lat, lon: stop.lon, name: stop.name }); });
+          row.appendChild(btn);
+          trip.layer.addLayer(L.circleMarker([stop.lat, stop.lon], { radius: 7, color: '#1d4ed8', weight: 3, fillColor: '#fff', fillOpacity: 1 })
+            .bindTooltip(`${stop.name} · ${tripDistance(stop.metres)}`)
+            .on('click', () => tripSetPoint(which, { lat: stop.lat, lon: stop.lon, name: stop.name })));
+        }
+        trip.result.appendChild(row);
+      }
+      const need = Math.min(3000, Math.ceil(Math.max(...far.map(([, , l]) => l[0].metres)) / 50) * 50);
+      if (need < 3000 || far.every(([, , l]) => l[0].metres <= 3000)) {
+        const more = tripEl('button', 'trip-btn', `Or allow walking up to ${tripDistance(need)}`);
+        more.type = 'button';
+        more.addEventListener('click', () => { trip.walk = need; trip.slider.value = String(need); trip.slider.dispatchEvent(new Event('input')); });
+        trip.result.appendChild(more);
+      }
+      layoutAfterTransfers();
+      trip.result.scrollIntoView({ block: 'nearest' });
       return;
     }
   }
