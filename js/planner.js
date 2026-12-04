@@ -64,7 +64,9 @@
 
   // routes: from prepare(); from / to: { lat, lon }; walk: the most the rider will walk at once (metres)
   // Returns { legs, minutes, walkOnly } or null when no way was found.
-  function plan(routes, from, to, walk) {
+  function plan(routes, from, to, walk, opts = {}) {
+    const ban = opts.ban || new Set();   // route numbers that may not be used
+    const noChange = !!opts.noChange;     // true: direct trips only
     const direct = metres(from, to);
     const nodes = new Map();           // key -> { cost, prev, info }
     const queue = [];                  // simple binary-free queue; the graph is small
@@ -84,7 +86,7 @@
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
       const d = metres(from, s);
-      if (canWalk(d, nearA[b])) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
+      if (!ban.has(b) && canWalk(d, nearA[b])) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
     }));
 
     let best = null;
@@ -114,7 +116,7 @@
         }
         // Get off here and board another bus at a stop within walking distance
         routes.forEach((r2, b2) => {
-          if (b2 === b) return;
+          if (b2 === b || ban.has(b2) || noChange) return;
           r2.stops.forEach((s2, i2) => {
             const d = metres(r.stops[i], s2);
             if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d });
@@ -126,7 +128,7 @@
     const walkCost = direct <= walk ? WALK_COST * direct : Infinity;
     if (!best && walkCost === Infinity) return null;
     if (walkCost <= (best ? best.cost : Infinity)) {
-      return { walkOnly: true, legs: [{ type: 'walk', from, to, metres: direct }], minutes: Math.round(direct / WALK_M_PER_MIN) };
+      return { walkOnly: true, cost: walkCost, legs: [{ type: 'walk', from, to, metres: direct }], minutes: Math.round(direct / WALK_M_PER_MIN) };
     }
 
     // Rebuild the trip from the end back to the start
@@ -164,13 +166,35 @@
     const walkM = legs.filter(l => l.type === 'walk').reduce((s, l) => s + l.metres, 0);
     return {
       walkOnly: false,
+      cost: best.cost,
       legs,
       changes: legs.filter(l => l.type === 'ride').length - 1,
       minutes: Math.round(rideM / BUS_M_PER_MIN + walkM / WALK_M_PER_MIN),
     };
   }
 
-  const api = { prepare, plan, routeSlice, metres };
+  // The best trip first, then other trips that use different buses (best of each, cheapest first)
+  function planAlternatives(routes, from, to, walk, opts = {}, max = 4) {
+    const found = new Map();            // buses used -> trip
+    const tried = new Set();
+    const queue = [new Set()];
+    let guard = 0;
+    while (queue.length && guard++ < 30) {
+      const ban = queue.shift();
+      const id = [...ban].sort().join(',');
+      if (tried.has(id)) continue;
+      tried.add(id);
+      const t = plan(routes, from, to, walk, { ...opts, ban });
+      if (!t) continue;
+      if (t.walkOnly) { if (!ban.size) return [t]; continue; }
+      const sig = t.legs.filter(l => l.type === 'ride').map(l => l.label).join(' > ');
+      if (!found.has(sig) || t.cost < found.get(sig).cost) found.set(sig, t);
+      if (ban.size < 2) for (const l of t.legs) if (l.type === 'ride') queue.push(new Set([...ban, l.b]));
+    }
+    return [...found.values()].sort((a, b) => a.cost - b.cost).slice(0, max);
+  }
+
+  const api = { prepare, plan, planAlternatives, routeSlice, metres };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.tripPlanner = api;
 })(typeof window !== 'undefined' ? window : globalThis);
