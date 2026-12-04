@@ -217,6 +217,16 @@ async function tripReplan() {
   if (!trip.open) return;
   if (!routes.length) { tripMessage('No routes with stops are available here yet.'); return; }
   const result = window.tripPlanner.plan(routes, trip.from, trip.to, state.walkMetres);
+  if (!result) {
+    // Usually a pin is too far from every stop: say which one and by how much
+    const near = p => Math.min(...routes.flatMap(r => r.stops.map(s => window.tripPlanner.metres(p, s))));
+    const far = [['A', trip.from], ['B', trip.to]].map(([n, p]) => [n, Math.round(near(p))]).filter(([, m]) => m > state.walkMetres);
+    if (far.length) {
+      const parts = far.map(([n, m]) => `${n} is ${tripDistance(m)} from the nearest stop`).join(' and ');
+      tripMessage(`${parts}, but walking distance is set to ${state.walkMetres} m. Move the pin closer to a stop, or raise the walking distance.`);
+      return;
+    }
+  }
   tripShow(result);
 }
 
