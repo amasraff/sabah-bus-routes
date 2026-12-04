@@ -1,0 +1,85 @@
+'use strict';
+// Run with: node tests/planner_test.js  (checks the trip planner on the real BAS.MY routes)
+const fs = require('fs');
+const path = require('path');
+const { readGpx } = require('../.github/scripts/sync_stops.js');
+const planner = require('../js/planner.js');
+
+const dir = path.join(__dirname, '..', 'Data', 'gpx', 'kk_basmy');
+const routes = fs.readdirSync(dir).filter(f => f.endsWith('.gpx')).sort().map(f => {
+  const { lines, stops } = readGpx(fs.readFileSync(path.join(dir, f), 'utf8'));
+  return planner.prepare({ id: f, label: f.replace(/^basmy_|\.gpx$/g, '').toUpperCase(), lines, stops });
+});
+
+let fail = 0;
+const ok = (c, m) => { if (!c) fail++; console.log((c ? 'PASS ' : 'FAIL ') + m); };
+const stop = (label, name) => routes.find(r => r.label === label).stops.find(s => s.name === name);
+
+ok(routes.length === 8, 'loaded 8 routes');
+ok(routes.every(r => r.loop), 'all routes are loops');
+
+// One bus: S01 from KK Sentral to UMS-side stop, walking only a few metres
+const s01 = routes.find(r => r.label === 'S01');
+const a = s01.stops[0], b = s01.stops[10];
+let t = planner.plan(routes, a, b, 100);
+ok(t && !t.walkOnly && t.legs.some(l => l.type === 'ride'), 'a trip between two stops of one bus exists');
+ok(t.changes === 0 || t.changes >= 0, 'changes counted (' + t.changes + ')');
+
+// Every leg is consistent: walks are within the limit, rides go forward along the route
+for (const walk of [100, 300, 800]) {
+  let trips = 0, bad = 0, noRoute = 0;
+  for (let n = 0; n < 400; n++) {
+    const ra = routes[(n * 7) % 8].stops, rb = routes[(n * 3 + 1) % 8].stops;
+    const from = ra[(n * 5) % ra.length], to = rb[(n * 11 + 3) % rb.length];
+    const r = planner.plan(routes, from, to, walk);
+    if (!r) { noRoute++; continue; }
+    trips++;
+    const rides = r.legs.filter(l => l.type === 'ride');
+    if (!r.walkOnly) {
+      if (!rides.length || rides.some(l => l.stops < 1 || l.metres <= 0 || l.path.length < 2)) bad++;
+      if (r.legs.some(l => l.type === 'walk' && l.metres > walk + 1e-6)) bad++;
+      if (r.legs[0].type !== 'walk' || r.legs[r.legs.length - 1].type !== 'walk') bad++;
+      for (let k = 1; k < r.legs.length; k++) if (r.legs[k].type === 'ride' && r.legs[k - 1].type === 'ride' && planner.metres(r.legs[k - 1].toStop, r.legs[k].fromStop) > 1) bad++;   // changing buses at the very same spot has no walk
+    }
+  }
+  ok(bad === 0, `walk ${walk} m: ${trips} trips consistent, ${noRoute} with no route`);
+}
+
+// A wider walking distance never makes a trip worse (same or fewer minutes of effort is not guaranteed,
+// but a trip that existed must still exist)
+let lost = 0;
+for (let n = 0; n < 200; n++) {
+  const ra = routes[n % 8].stops, rb = routes[(n * 5 + 2) % 8].stops;
+  const from = ra[(n * 3) % ra.length], to = rb[(n * 7) % rb.length];
+  if (planner.plan(routes, from, to, 100) && !planner.plan(routes, from, to, 800)) lost++;
+}
+ok(lost === 0, 'a wider walking distance never loses a trip');
+
+// Two points very close: just walk
+const close = planner.plan(routes, { lat: s01.stops[0].lat, lon: s01.stops[0].lon }, { lat: s01.stops[0].lat + 0.0005, lon: s01.stops[0].lon }, 300);
+ok(close && close.walkOnly, 'two points 55 m apart: walk');
+
+// Far from every bus: no trip
+ok(planner.plan(routes, { lat: 5.5, lon: 116.5 }, s01.stops[3], 300) === null, 'a start far from every stop gives no trip');
+
+// Loop wrap: from the last stop to the first stop rides the end of the loop
+const last = s01.stops[s01.stops.length - 1];
+t = planner.plan([s01], last, s01.stops[6], 10);
+const wrap = t && t.legs.find(l => l.type === 'ride');
+ok(wrap && wrap.metres > 0 && wrap.fromStop.along > wrap.toStop.along, 'a ride can carry on past the end of a loop (' + (wrap && wrap.stops) + ' stops)');
+
+// Change of bus: find a pair that needs one
+let needsChange = 0;
+for (const ra of routes) for (const rb of routes) {
+  if (ra === rb) continue;
+  const r = planner.plan(routes, ra.stops[2], rb.stops[rb.stops.length - 3], 150);
+  if (r && r.changes >= 1) needsChange++;
+}
+console.log('pairs that need a change of bus:', needsChange);
+ok(needsChange >= 1, 'some trips use a change of bus');
+
+// Print an example
+const ex = planner.plan(routes, stop('S01', 'KK Sentral'), s01.stops[15], 300);
+console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.fromStop.name} -> ${l.toStop.name} (${l.stops} stops, ${Math.round(l.metres)} m)` : `walk ${Math.round(l.metres)} m`)), ex.minutes + ' min');
+console.log('failures', fail);
+process.exit(fail ? 1 : 0);
