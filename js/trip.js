@@ -346,6 +346,7 @@ function renderTrip(result, box, selected) {
       if (prev && prev.type === 'ride') li.appendChild(el('div', 'trip-change', `Change buses at ${leg.fromStop.name}`));
       li.append(el('span', '', 'Take '), badge,
         el('span', '', ` from ${leg.fromStop.name} to ${leg.toStop.name} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${distanceText(leg.metres)}`));
+      if (leg.passesTerminal) li.appendChild(el('div', 'trip-change', 'This ride goes past the end of the loop: the bus returns to its terminal and may wait there before setting off again.'));
       path = leg.path;
       if (selected) {
         trip.layer.addLayer(L.polyline(path, { color: colour, weight: 6, opacity: 0.9, interactive: false }));

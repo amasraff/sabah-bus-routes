@@ -115,5 +115,15 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(planner.planAlternatives(routes, al, sicc, 300, { noChange: true }).every(t => t.changes === 0), 'direct only: no changes');
 }
 
+
+// Riding past the end of a loop (the bus goes back to its terminal and may wait) comes last
+{
+  const all = routes.flatMap(r => r.stops);
+  const sul = all.find(s => s.name === '1 Sulaman'), sicc = all.find(s => s.name === 'SICC');
+  const alts = planner.planAlternatives(routes, sul, sicc, 300);
+  ok(alts.length >= 2 && !alts[0].legs.some(l => l.passesTerminal), '1 Sulaman to SICC: best trip does not go round via the terminal');
+  ok(alts.filter(t => t.legs.some(l => l.passesTerminal)).every(t => t.cost > alts[0].cost), 'trips via the terminal rank below it');
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);

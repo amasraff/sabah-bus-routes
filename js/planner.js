@@ -8,6 +8,9 @@
   const BOARD_COST = 1200;  // each time a bus is boarded counts as this many metres (waiting)
   const BUS_M_PER_MIN = 300;   // about 18 km/h, for the rough time estimate only
   const WALK_M_PER_MIN = 80;
+  // Riding on past the end of a loop means the bus goes back to its terminal first and may wait there before it sets off again
+  const LAYOVER_COST = 6000;   // counts as this many metres of riding, so such trips come last
+  const LAYOVER_MIN = 10;      // minutes added to the rough time
 
   const orderStops = root.orderStops || (typeof require === 'function' ? require('./stops-order.js').orderStops : null);
 
@@ -105,7 +108,7 @@
 
       // Ride to the next stop
       const j = i + 1 < n ? i + 1 : (r.loop ? 0 : -1);
-      if (j >= 0) relax(key(b, j, 0), node.cost + rideMetres(r, i, j), k, { type: 'ride', b, i, j });
+      if (j >= 0) relax(key(b, j, 0), node.cost + rideMetres(r, i, j) + (j < i ? LAYOVER_COST : 0), k, { type: 'ride', b, i, j });
 
       if (f === 0) {
         // Get off here and walk to B
@@ -145,6 +148,7 @@
       } else if (info.type === 'ride') {
         ride.to = info.j;
         ride.metres += rideMetres(routes[info.b], info.i, info.j);
+        if (info.j < info.i) ride.passesTerminal = true;
         ride.stops += 1;
       } else {   // change
         flush();
@@ -169,7 +173,7 @@
       cost: best.cost,
       legs,
       changes: legs.filter(l => l.type === 'ride').length - 1,
-      minutes: Math.round(rideM / BUS_M_PER_MIN + walkM / WALK_M_PER_MIN),
+      minutes: Math.round(rideM / BUS_M_PER_MIN + walkM / WALK_M_PER_MIN) + (legs.some(l => l.passesTerminal) ? LAYOVER_MIN : 0),
     };
   }
 
