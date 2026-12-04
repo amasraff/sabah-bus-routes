@@ -307,7 +307,7 @@ function clearLayers() {
   if (trip.stopLayer) { trip.stopLayer.remove(); trip.stopLayer = null; }
 }
 
-// Every stop of the buses in the chosen trip, as small dots (under the trip's own markers)
+// Every stop and the whole route of the buses in the chosen trip: dots on top of the trip, a faded line underneath
 function drawStops() {
   if (trip.stopLayer) { trip.stopLayer.remove(); trip.stopLayer = null; }
   const chosen = trip.trips[trip.choice];
@@ -317,6 +317,10 @@ function drawStops() {
   const seen = new Set();
   for (const b of buses) {
     const colour = TRIP_COLOURS[b % TRIP_COLOURS.length];
+    // The whole route of the bus, faded and underneath: where it comes from and where it carries on
+    const faded = L.polyline(trip.routes[b].pts, { color: colour, weight: 3, opacity: 0.35, interactive: false });
+    trip.stopLayer.addLayer(faded);
+    faded.bringToBack();   // only works once it is on the map
     for (const s of trip.routes[b].stops) {
       const key = `${s.name}|${s.lat.toFixed(5)}|${s.lon.toFixed(5)}`;
       if (seen.has(key)) continue;
