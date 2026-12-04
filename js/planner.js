@@ -75,10 +75,16 @@
       if (!old || cost < old.cost - 1e-9) { nodes.set(k, { cost, prev, info }); queue.push(k); }
     }
 
+    // The walking limit is firm, except for a bus's closest stop to A or B: that one may be up to twice as far,
+    // so a bus that passes just outside the limit is not ruled out
+    const closest = (p) => routes.map(r => Math.min(...r.stops.map(s => metres(p, s))));
+    const nearA = closest(from), nearB = closest(to);
+    const canWalk = (d, near) => d <= walk || (d <= walk * 2 && d <= near + 30);
+
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
       const d = metres(from, s);
-      if (d <= walk) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
+      if (canWalk(d, nearA[b])) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
     }));
 
     let best = null;
@@ -102,7 +108,7 @@
       if (f === 0) {
         // Get off here and walk to B
         const dEnd = metres(r.stops[i], to);
-        if (dEnd <= walk) {
+        if (canWalk(dEnd, nearB[b])) {
           const total = node.cost + WALK_COST * dEnd;
           if (!best || total < best.cost) best = { cost: total, k, dEnd };
         }
