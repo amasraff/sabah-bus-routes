@@ -291,26 +291,25 @@ async function tripReplan() {
 function tripShowChoice(index) {
   trip.choice = index;
   if (trip.layer) { trip.layer.remove(); trip.layer = null; }
-  tripShow(trip.trips[index] || null);
-  if (trip.trips.length > 1) {
-    const row = tripEl('div', 'trip-choices');
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', 'Trip options');
-    trip.trips.forEach((t, i) => {
+  trip.result.replaceChildren();
+  if (!trip.trips.length) { tripShow(null, trip.result, true); return; }
+  trip.layer = L.featureGroup().addTo(map);
+  trip.trips.forEach((t, i) => {
+    const selected = i === index;
+    const section = tripEl('section', 'trip-option' + (selected ? ' selected' : ''));
+    if (trip.trips.length > 1 && !t.walkOnly) {
       const buses = t.legs.filter(l => l.type === 'ride').map(l => l.label).join(' + ');
-      const btn = tripEl('button', 'trip-btn' + (i === index ? ' active' : ''), `${i === 0 ? 'Best: ' : ''}${buses} · ${t.minutes} min`);
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', String(i === index));
-      btn.addEventListener('click', () => tripShowChoice(i));
-      row.appendChild(btn);
-    });
-    trip.result.prepend(row);
-  }
+      section.appendChild(tripEl('h3', 'trip-option-title', `${i === 0 ? 'Best' : `Option ${i + 1}`}: ${buses}${selected ? '' : ' (tap to show on map)'}`));
+    }
+    tripShow(t, section, selected);
+    if (!selected) section.addEventListener('click', () => tripShowChoice(i));
+    trip.result.appendChild(section);
+  });
+  layoutAfterTransfers();
 }
 
-function tripShow(result) {
-  const box = trip.result;
-  box.replaceChildren();
+// Draw one trip's steps into box; only the selected trip is drawn on the map
+function tripShow(result, box, selected) {
   if (!result) {
     box.appendChild(tripEl('p', 'trip-note',
       'No bus trip found. Try a longer walking distance, or move A and B closer to a route. Only buses with marked stops are included.'));
@@ -318,7 +317,6 @@ function tripShow(result) {
     return;
   }
 
-  trip.layer = L.featureGroup().addTo(map);
   const summary = tripEl('p', 'trip-summary');
   if (result.walkOnly) summary.textContent = `Just walk: about ${Math.max(1, result.minutes)} min (${tripDistance(result.legs[0].metres)}).`;
   else summary.textContent = `About ${result.minutes} min on the move · ${result.changes === 0 ? 'no change of bus' : result.changes === 1 ? '1 change of bus' : `${result.changes} changes of bus`}. Waiting time is not included.`;
@@ -335,7 +333,7 @@ function tripShow(result) {
       const target = i === last ? (trip.to?.name ? `B (${trip.to.name})` : 'B') : leg.to.name;
       li.textContent = `Walk ${tripDistance(leg.metres)} to ${target}`;
       path = [[leg.from.lat, leg.from.lon], [leg.to.lat, leg.to.lon]];
-      trip.layer.addLayer(L.polyline(path, { color: '#4b5563', weight: 4, dashArray: '2 8', interactive: false }));
+      if (selected) trip.layer.addLayer(L.polyline(path, { color: '#4b5563', weight: 4, dashArray: '2 8', interactive: false }));
     } else {
       const colour = TRANSFER_COLOURS[leg.b % TRANSFER_COLOURS.length];
       const badge = tripEl('span', 'trip-bus', leg.label);
@@ -345,21 +343,22 @@ function tripShow(result) {
       const text = tripEl('span', '', ` from ${leg.fromStop.name} to ${leg.toStop.name} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${tripDistance(leg.metres)}`);
       li.append(tripEl('span', '', 'Take '), badge, text);
       path = leg.path;
-      trip.layer.addLayer(L.polyline(path, { color: colour, weight: 6, opacity: 0.9, interactive: false }));
-      for (const s of [leg.fromStop, leg.toStop]) {
+      if (selected) trip.layer.addLayer(L.polyline(path, { color: colour, weight: 6, opacity: 0.9, interactive: false }));
+      for (const s of selected ? [leg.fromStop, leg.toStop] : []) {
         trip.layer.addLayer(L.circleMarker([s.lat, s.lon], { radius: 6, color: colour, weight: 3, fillColor: '#fff', fillOpacity: 1 })
           .bindTooltip(s.name));
       }
     }
     li.tabIndex = 0;
-    li.addEventListener('click', () => map.fitBounds(L.latLngBounds(path), { padding: [30, 30], maxZoom: 17 }));
+    li.addEventListener('click', e => { if (selected) { e.stopPropagation(); map.fitBounds(L.latLngBounds(path), { padding: [30, 30], maxZoom: 17 }); } });
     list.appendChild(li);
   });
   box.appendChild(list);
 
-  const all = L.latLngBounds(result.legs.flatMap(l => l.type === 'ride' ? l.path : [[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]]));
-  map.fitBounds(all, { padding: [30, 30] });
-  layoutAfterTransfers();
+  if (selected) {
+    const all = L.latLngBounds(result.legs.flatMap(l => l.type === 'ride' ? l.path : [[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]]));
+    map.fitBounds(all, { padding: [30, 30] });
+  }
 }
 
 async function openTrip() {

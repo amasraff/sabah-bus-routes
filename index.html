@@ -361,6 +361,11 @@
     .trip-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
     .trip-steps li { cursor: pointer; line-height: 1.4; }
     .trip-bus { display: inline-block; padding: 0 7px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 0.75rem; }
+    .trip-option { padding: 6px 0 8px; border-top: 1px solid var(--border); }
+    .trip-option:first-child { border-top: 0; }
+    .trip-option:not(.selected) { opacity: 0.8; cursor: pointer; }
+    .trip-option.selected { border-left: 3px solid var(--blue-mid); padding-left: 8px; }
+    .trip-option-title { margin: 0 0 2px; font-size: 0.78rem; color: var(--blue-mid); }
     .trip-check { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--muted); }
     .trip-btn.active { background: var(--blue-mid); border-color: var(--blue-mid); color: #fff; }
     .trip-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
