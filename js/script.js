@@ -97,7 +97,10 @@ function ensureMap() {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
-    map.on('click', () => clearTransfers());
+    map.on('click', e => {
+      if (window.tripMapClick?.(e)) return;
+      clearTransfers();
+    });
   }
   map.invalidateSize();
   return true;
@@ -207,6 +210,7 @@ async function drawGpx(path, request) {
 }
 
 function openMap({ route, gpx, label }) {
+  window.closeTrip?.();
   const request = ++mapRequest;
   mapPanel.hidden = false;
   mapLabel.textContent = label;
@@ -245,6 +249,7 @@ function openMap({ route, gpx, label }) {
 
 // Desktop keeps a general KK view; mobile hides the panel
 function hideMap() {
+  window.closeTrip?.();
   mapRequest++;
   clearRoute();
   showMessage('');
@@ -356,6 +361,7 @@ function renderRoutes(rawData) {
 
     routeList.appendChild(group);
   }
+  window.refreshTripButton?.();
 }
 
 // ─── Sorting ──────────────────────────────────────────────────────────────────
@@ -402,6 +408,8 @@ function buildSortBar() {
     });
     bar.appendChild(btn);
   }
+  const tripBtn = window.buildTripButton?.();
+  if (tripBtn) bar.appendChild(tripBtn);
   return bar;
 }
 
