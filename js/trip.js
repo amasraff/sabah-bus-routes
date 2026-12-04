@@ -10,7 +10,7 @@ const $ = id => document.getElementById(id);
 const ui = {
   network: $('network'), hint: $('hint'), result: $('result'), stops: $('tripStops'),
   inputs: { from: $('fromInput'), to: $('toInput') },
-  walk: $('walk'), walkText: $('walkText'), change: $('change'),
+  walk: $('walk'), walkText: $('walkText'), change: $('change'), showStops: $('showStops'),
 };
 
 const trip = {
@@ -28,6 +28,8 @@ const trip = {
   request: 0,         // newest planning request; older ones are ignored when they finish
   walk: 300,
   change: true,       // may the trip change from one bus to another
+  routes: [],         // the prepared routes the trips were planned on
+  stopLayer: null,    // small dots for every stop of the buses in the chosen trip
   fitNext: false,     // zoom to the whole trip once, when A and B are first set (not when a pin is dragged or a setting changes)
 };
 
@@ -197,7 +199,7 @@ function clearPoints() {
     if (trip.pins[which]) { trip.pins[which].remove(); trip.pins[which] = null; }
     trip[which] = null;
   }
-  if (trip.layer) { trip.layer.remove(); trip.layer = null; }
+  clearLayers();
   trip.request++;
   trip.picking = 'from';
   showNames();
@@ -246,7 +248,7 @@ function nearestStops(p, routes, count) {
 
 async function replan() {
   const request = ++trip.request;
-  if (trip.layer) { trip.layer.remove(); trip.layer = null; }
+  clearLayers();
   if (!trip.from || !trip.to) { ui.result.replaceChildren(); return; }
   message('Finding the best way…');
   const routes = await tripRoutes();
@@ -266,6 +268,7 @@ async function replan() {
     return;
   }
   trip.trips = trips;
+  trip.routes = routes;
   showChoice(0);
 }
 
@@ -299,6 +302,31 @@ function showFar(far) {
   }
 }
 
+function clearLayers() {
+  if (trip.layer) { trip.layer.remove(); trip.layer = null; }
+  if (trip.stopLayer) { trip.stopLayer.remove(); trip.stopLayer = null; }
+}
+
+// Every stop of the buses in the chosen trip, as small dots (under the trip's own markers)
+function drawStops() {
+  if (trip.stopLayer) { trip.stopLayer.remove(); trip.stopLayer = null; }
+  const chosen = trip.trips[trip.choice];
+  if (!ui.showStops.checked || !chosen || chosen.walkOnly) return;
+  trip.stopLayer = L.featureGroup().addTo(map);
+  const buses = new Set(chosen.legs.filter(l => l.type === 'ride').map(l => l.b));
+  const seen = new Set();
+  for (const b of buses) {
+    const colour = TRIP_COLOURS[b % TRIP_COLOURS.length];
+    for (const s of trip.routes[b].stops) {
+      const key = `${s.name}|${s.lat.toFixed(5)}|${s.lon.toFixed(5)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      trip.stopLayer.addLayer(L.circleMarker([s.lat, s.lon], { radius: 4, color: colour, weight: 2, fillColor: '#fff', fillOpacity: 1 })
+        .bindTooltip(`${s.name} (${trip.routes[b].label})`));
+    }
+  }
+}
+
 function setWalk(m) {
   trip.walk = m;
   ui.walk.value = String(m);
@@ -309,8 +337,9 @@ function setWalk(m) {
 // All the options are listed with their steps; the chosen one is drawn on the map
 function showChoice(index) {
   trip.choice = index;
-  if (trip.layer) { trip.layer.remove(); trip.layer = null; }
+  clearLayers();
   ui.result.replaceChildren();
+  drawStops();
   trip.layer = L.featureGroup().addTo(map);
   trip.trips.forEach((t, i) => {
     const selected = i === index;
@@ -410,6 +439,7 @@ function wireControls() {
     placePin('from'); placePin('to'); showNames(); replan();
   });
   ui.walk.addEventListener('input', () => setWalk(Number(ui.walk.value)));
+  ui.showStops.addEventListener('change', drawStops);
   ui.change.addEventListener('change', () => { trip.change = ui.change.checked; replan(); });
   ui.network.addEventListener('change', () => {
     trip.active = ui.network.value;
