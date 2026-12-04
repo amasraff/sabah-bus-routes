@@ -332,44 +332,6 @@
     .transfer-chip[aria-pressed="false"] { opacity: 0.45; }
     .transfer-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
     .transfer-note { font-weight: 400; color: var(--muted); font-size: 0.7rem; }
-    /* Trip planner */
-    #plannerBox {
-      display: flex; flex-direction: column; gap: 6px;
-      padding: 8px 12px; font-size: 0.8rem; color: var(--text);
-      border-bottom: 1px solid var(--border); background: var(--surface);
-      overflow-y: auto;
-    }
-    #plannerBox[hidden], .trip-open[hidden] { display: none; }
-    @media (max-width: 767px) { #plannerBox { max-height: 42vh; } }
-    .trip-head { display: flex; justify-content: flex-end; align-items: center; }
-    .trip-hint, .trip-note { margin: 0; font-size: 0.74rem; color: var(--muted); }
-    .trip-field { display: flex; align-items: center; gap: 6px; }
-    .trip-input { flex: 1; min-width: 0; padding: 5px 8px; font: inherit; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); }
-    .trip-btn, .trip-close {
-      padding: 4px 9px; font: inherit; font-size: 0.74rem; cursor: pointer;
-      border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);
-    }
-    .trip-swap { align-self: flex-start; }
-    .trip-pin-label, .trip-pin-marker {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 0.75rem; flex-shrink: 0;
-    }
-    .trip-pin-label.from, .trip-pin-marker.from { background: #15803d; }
-    .trip-pin-label.to, .trip-pin-marker.to { background: #b91c1c; }
-    .trip-pin-marker { width: 28px; height: 28px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); font-size: 0.85rem; }
-    .trip-summary { margin: 0; font-weight: 600; }
-    .trip-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-    .trip-steps li { cursor: pointer; line-height: 1.4; }
-    .trip-bus { display: inline-block; padding: 0 7px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 0.75rem; }
-    .trip-option { padding: 6px 0 8px; border-top: 1px solid var(--border); }
-    .trip-option:first-child { border-top: 0; }
-    .trip-option:not(.selected) { opacity: 0.8; cursor: pointer; }
-    .trip-option.selected { border-left: 3px solid var(--blue-mid); padding-left: 8px; }
-    .trip-option-title { margin: 0 0 2px; font-size: 0.78rem; color: var(--blue-mid); }
-    .trip-check { display: flex; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--muted); }
-    .trip-btn.active { background: var(--blue-mid); border-color: var(--blue-mid); color: #fff; }
-    .trip-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
-    .trip-change { font-size: 0.72rem; color: var(--muted); font-style: italic; }
 
 
     /* ── Route list ─────────────────────────────────── */
@@ -383,6 +345,7 @@
 
     .sort-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
     .sort-bar .nav-btn { padding: 3px 11px; font-size: 0.76rem; }
+    .sort-bar .trip-link { display: inline-block; text-decoration: none; }
 
     /* State messages */
     .state-msg {
@@ -926,9 +889,7 @@
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
   <script src="js/gpx-pack.js" defer></script>
   <script src="js/stops-order.js" defer></script>
-  <script src="js/planner.js" defer></script>
   <script src="js/script.js" defer></script>
-  <script src="js/trip.js" defer></script>
   <script src="js/search.js" defer></script>
   <script src="js/qr.js" defer></script>
   <script src="js/install.js" defer></script>

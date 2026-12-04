@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Trip planner for Kota Kinabalu buses: pick a start and an end and see which buses to take and where to change.">
+  <title>Trip planner · Sabah Bus Routes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1b4f8a">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    :root {
+      --blue: #1b4f8a; --blue-mid: #2563a8; --blue-light: #dbeafe;
+      --surface: #ffffff; --surface-2: #f4f6f9; --border: #dde2ea;
+      --text: #1a2030; --muted: #6b7a94; --radius: 8px;
+      --shadow-md: 0 4px 12px rgba(0,0,0,.10);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--surface-2); color: var(--text);
+      height: 100vh; height: 100dvh; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+
+    .site-header {
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%);
+      color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+      box-shadow: var(--shadow-md); z-index: 100;
+    }
+    .site-header h1 { font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+    .site-header p { font-size: 0.72rem; opacity: .78; margin-top: 1px; }
+    .back-link {
+      margin-left: auto; color: #fff; text-decoration: none; font-size: 0.82rem; font-weight: 600;
+      padding: 6px 12px; border: 1px solid rgba(255,255,255,.55); border-radius: 18px; white-space: nowrap;
+    }
+    .back-link:hover, .back-link:focus-visible { background: rgba(255,255,255,.18); }
+
+    /* Left: inputs and results. Right: the map. */
+    main { flex: 1; min-height: 0; display: flex; }
+    #side {
+      width: 420px; max-width: 45%; flex-shrink: 0; overflow-y: auto;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px;
+    }
+    #mapWrap { flex: 1; min-width: 0; position: relative; }
+    #map { position: absolute; inset: 0; }
+
+    @media (max-width: 767px) {
+      main { flex-direction: column-reverse; }
+      #side { width: 100%; max-width: none; flex: 1; min-height: 0; border-right: 0; border-top: 1px solid var(--border); }
+      #mapWrap { flex: 0 0 38dvh; }
+      .site-header p { display: none; }
+    }
+
+    label.field-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    select, .trip-input {
+      width: 100%; padding: 7px 9px; font: inherit; font-size: 0.88rem;
+      border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text);
+    }
+    .trip-hint, .trip-note { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+    .trip-field { display: flex; align-items: center; gap: 6px; }
+    .trip-field .trip-input { flex: 1; min-width: 0; width: auto; }
+    .trip-btn {
+      padding: 6px 10px; font: inherit; font-size: 0.78rem; cursor: pointer;
+      border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);
+    }
+    .trip-btn:hover, .trip-btn:focus-visible { background: var(--blue-light); }
+    .trip-swap { align-self: flex-start; }
+    .trip-pin-label, .trip-pin-marker {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 0.78rem; flex-shrink: 0;
+    }
+    .trip-pin-label.from, .trip-pin-marker.from { background: #15803d; }
+    .trip-pin-label.to, .trip-pin-marker.to { background: #b91c1c; }
+    .trip-pin-marker { width: 30px; height: 30px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); font-size: 0.9rem; }
+    .trip-walk { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; }
+    .trip-walk input { flex: 1; min-width: 80px; accent-color: var(--blue-mid); }
+    .trip-check { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text); }
+
+    .trip-result { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
+    .trip-result:empty { display: none; }
+    .trip-option { padding: 8px 0 10px; border-top: 1px solid var(--border); }
+    .trip-option:first-child { border-top: 0; padding-top: 0; }
+    .trip-option:not(.selected) { opacity: .8; cursor: pointer; }
+    .trip-option.selected { border-left: 3px solid var(--blue-mid); padding-left: 9px; }
+    .trip-option-title { font-size: 0.8rem; color: var(--blue-mid); margin-bottom: 2px; }
+    .trip-summary { font-weight: 600; font-size: 0.86rem; margin-bottom: 4px; }
+    .trip-steps { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem; }
+    .trip-steps li { line-height: 1.4; }
+    .trip-option.selected .trip-steps li { cursor: pointer; }
+    .trip-bus { display: inline-block; padding: 0 7px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 0.78rem; }
+    .trip-change { font-size: 0.76rem; color: var(--muted); font-style: italic; }
+    .trip-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+
+    .spinner-note { font-size: 0.82rem; color: var(--muted); }
+    footer { flex-shrink: 0; font-size: 0.7rem; color: var(--muted); padding: 4px 16px; background: var(--surface); border-top: 1px solid var(--border); }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1>Trip planner</h1>
+      <p>Pick a start and an end. Buses with marked stops only.</p>
+    </div>
+    <a class="back-link" href="./">← Bus routes</a>
+  </header>
+
+  <main>
+    <section id="side" aria-label="Trip planner">
+      <div>
+        <label class="field-label" for="network">Routes to use</label>
+        <select id="network"><option>Loading…</option></select>
+      </div>
+
+      <p class="trip-hint" id="hint">Tap the map to set the start (A), then the end (B). You can also type a stop name, or drag a pin.</p>
+
+      <div class="trip-field">
+        <span class="trip-pin-label from">A</span>
+        <input class="trip-input" id="fromInput" type="text" list="tripStops" placeholder="From: stop name" aria-label="From: stop name" autocomplete="off">
+        <button class="trip-btn" id="fromMap" type="button" title="Tap the map to set A">Map</button>
+        <button class="trip-btn" id="fromHere" type="button" title="Use my location as the start">Here</button>
+      </div>
+      <div class="trip-field">
+        <span class="trip-pin-label to">B</span>
+        <input class="trip-input" id="toInput" type="text" list="tripStops" placeholder="To: stop name" aria-label="To: stop name" autocomplete="off">
+        <button class="trip-btn" id="toMap" type="button" title="Tap the map to set B">Map</button>
+      </div>
+      <datalist id="tripStops"></datalist>
+      <button class="trip-btn trip-swap" id="swap" type="button">Swap A and B</button>
+
+      <label class="trip-walk"><span id="walkText">Walking distance: 300 m</span>
+        <input id="walk" type="range" min="50" max="3000" step="50" value="300"></label>
+      <label class="trip-check"><input id="change" type="checkbox" checked> Allow changing buses (untick for direct trips only)</label>
+
+      <div class="trip-result" id="result" aria-live="polite"></div>
+    </section>
+
+    <div id="mapWrap"><div id="map" role="application" aria-label="Map"></div></div>
+  </main>
+
+  <footer>Times are rough and leave out waiting. Routes are community-made and may differ from the real ones. <a href="./">Back to bus routes</a></footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="js/stops-order.js" defer></script>
+  <script src="js/planner.js" defer></script>
+  <script src="js/trip.js" defer></script>
+</body>
+</html>
