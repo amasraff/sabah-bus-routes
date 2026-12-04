@@ -4,6 +4,7 @@
 // The route finding is in planner.js; this file is the screen.
 
 const KK_CENTRE = [5.975, 116.073];
+const MIN_STOPS = 3;
 const TRIP_COLOURS = ['#ea580c', '#16a34a', '#9333ea', '#db2777', '#0d9488', '#ca8a04', '#dc2626', '#0284c7'];
 
 const $ = id => document.getElementById(id);
@@ -56,7 +57,7 @@ function busesOf(raw) {
     return {
       badge: (name && name.toLowerCase() !== 'undef' ? name : '') || bus.operator || 'Bus',
       gpx,
-      hasStops: Array.isArray(bus.stops) && bus.stops.length > 0,
+      hasStops: Array.isArray(bus.stops) && bus.stops.length >= MIN_STOPS,   // a start and an end alone is not enough to plan with
     };
   });
 }

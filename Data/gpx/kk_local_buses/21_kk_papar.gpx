@@ -14,6 +14,12 @@
             <license>https://creativecommons.org/licenses/by-nc/4.0/</license>
         </copyright>
     </metadata>
+    <wpt lat="5.976531" lon="116.068927">
+        <name>Kota Kinabalu</name>
+    </wpt>
+    <wpt lat="5.732947" lon="115.932616">
+        <name>Papar</name>
+    </wpt>
     <trk>
         <name>KK Local Bus 21</name>
         <trkseg>
