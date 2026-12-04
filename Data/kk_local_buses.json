@@ -421,6 +421,10 @@
                 "foh sang",
                 "bukit padang"
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Beverly Hills"
+            ],
             "colour": "ORANGE",
             "remark": "",
             "date_check": "2025-01-27"
@@ -448,6 +452,10 @@
                 "karamunsing",
                 "foh sang",
                 "bukit padang"
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Beverly Hills"
             ],
             "colour": "ORANGE",
             "remark": "",
