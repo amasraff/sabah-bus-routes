@@ -14,6 +14,12 @@
             <license>https://creativecommons.org/licenses/by-nc/4.0/</license>
         </copyright>
     </metadata>
+    <wpt lat="5.977963" lon="116.075702">
+        <name>Kota Kinabalu</name>
+    </wpt>
+    <wpt lat="6.074891" lon="116.155088">
+        <name>Sepanggar</name>
+    </wpt>
     <trk>
         <name>KK Local Bus 6B</name>
         <trkseg>

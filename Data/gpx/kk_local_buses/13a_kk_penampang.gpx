@@ -14,6 +14,12 @@
             <license>https://creativecommons.org/licenses/by-nc/4.0/</license>
         </copyright>
     </metadata>
+    <wpt lat="5.977061" lon="116.069278">
+        <name>Kota Kinabalu</name>
+    </wpt>
+    <wpt lat="5.911435" lon="116.100994">
+        <name>Penampang</name>
+    </wpt>
     <trk>
         <name>KK Local Bus 13A</name>
         <trkseg>

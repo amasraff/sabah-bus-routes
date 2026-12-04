@@ -99,6 +99,10 @@
                 "servay likas",
                 "inanam mall"
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Inanam"
+            ],
             "colour": "BLUE",
             "remark": "May take hours to arrive, alternatively take Menggatal [5A] bus",
             "date_check": "2025-01-24"
@@ -126,6 +130,10 @@
                 "karamunsing",
                 "servay likas",
                 "inanam mall"
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Inanam"
             ],
             "colour": "BLUE",
             "remark": "May take hours to arrive, alternatively take Menggatal [5A] bus",
@@ -156,6 +164,10 @@
                 "inanam",
                 "inanam mall",
                 "Manggatal"
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Menggatal"
             ],
             "colour": "BLUE",
             "remark": "wait until full",
@@ -192,6 +204,10 @@
                 "sepanggar",
                 "indah permai"
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Sepanggar"
+            ],
             "colour": "BLUE",
             "remark": "wait until full",
             "date_check": "2025-01-24"
@@ -223,6 +239,10 @@
                 "servay likas",
                 "karamunsing",
                 "Manggatal"
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Telipok Ria"
             ],
             "colour": "BLUE",
             "remark": "wait until full no matter what",
@@ -258,6 +278,10 @@
                 "berungis",
                 "Manggatal"
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Tuaran"
+            ],
             "colour": "BLUE",
             "remark": "wait until full",
             "date_check": "2025-01-24"
@@ -292,6 +316,10 @@
                 "berungis",
                 "Manggatal"
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Tuaran"
+            ],
             "colour": "BLUE",
             "remark": "wait until full",
             "date_check": "2025-01-24"
@@ -314,6 +342,10 @@
                     "gpx": "",
                     "notes": "undef"
                 }
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Tamparuli"
             ],
             "colour": "BLUE",
             "remark": "wait until full",
@@ -624,6 +656,10 @@
                     "notes": "undef"
                 }
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Putatan"
+            ],
             "colour": "RED",
             "remark": "",
             "date_check": "2024-11-11"
@@ -646,6 +682,10 @@
                     "gpx": "",
                     "notes": "undef"
                 }
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Putatan"
             ],
             "colour": "RED",
             "remark": "",
@@ -716,6 +756,10 @@
                     "notes": "undef"
                 }
             ],
+            "stops": [
+                "Kinarut",
+                "Kota Kinabalu"
+            ],
             "colour": "RED",
             "remark": "",
             "date_check": "2024-11-11"
@@ -739,6 +783,10 @@
                     "notes": "undef"
                 }
             ],
+            "stops": [
+                "Kota Kinabalu",
+                "Papar"
+            ],
             "colour": "RED",
             "remark": "",
             "date_check": "2024-11-11"
@@ -761,6 +809,10 @@
                     "gpx": "",
                     "notes": "undef"
                 }
+            ],
+            "stops": [
+                "Kota Kinabalu",
+                "Papar"
             ],
             "colour": "RED",
             "remark": "",
