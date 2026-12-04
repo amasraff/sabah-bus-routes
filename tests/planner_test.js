@@ -135,5 +135,19 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(first.fromStop.name === 'Alamesra I', 'boards at the closest stop (Alamesra I), got ' + first.fromStop.name);
 }
 
+
+// Ranking: fewest changes of bus first, then the cheapest; every bus's direct trip is found
+{
+  const all = routes.flatMap(r => r.stops);
+  const a = all.find(s => s.name === 'Pekan Manggatal'), z = all.find(s => s.name === 'Luyang Plaza');
+  const alts = planner.planAlternatives(routes, a, z, 300);
+  let sorted = true;
+  for (let i = 1; i < alts.length; i++) if (alts[i].changes < alts[i - 1].changes || (alts[i].changes === alts[i - 1].changes && alts[i].cost < alts[i - 1].cost)) sorted = false;
+  ok(alts.length >= 2 && sorted, 'alternatives are ranked by changes, then cost (' + alts.map(t => t.changes).join(',') + ')');
+  const al = all.find(s => s.name === 'Alamesra I'), sicc = all.find(s => s.name === 'SICC');
+  const direct = planner.planAlternatives(routes, al, sicc, 300).filter(t => t.changes === 0).length;
+  ok(direct >= 2 && planner.planAlternatives(routes, al, sicc, 300)[0].changes === 0, 'direct trips come first (' + direct + ' direct)');
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);

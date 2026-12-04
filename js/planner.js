@@ -4,10 +4,8 @@
 // It only uses what the site already has: each bus's route line and its stops in order.
 // Used by the site (script.js) and tested in Node (tests/planner_test.js).
 (function (root) {
+  const SAME_SPOT = 15;     // metres: stops this close to the closest one are the same stop (or its twin on the other side)
   const WALK_COST = 4;      // walking counts 4x riding (metres), so the stop nearest B wins over riding on to a farther one
-  // Walking further than a bus's closest stop costs extra for every metre of the difference, so the closest stop
-  // wins unless a farther one saves a lot of riding
-  const EXCESS_COST = 20;
   const BOARD_COST = 1200;  // each time a bus is boarded counts as this many metres (waiting)
   const BUS_M_PER_MIN = 300;   // about 18 km/h, for the rough time estimate only
   const WALK_M_PER_MIN = 80;
@@ -83,16 +81,16 @@
       if (!old || cost < old.cost - 1e-9) { nodes.set(k, { cost, prev, info }); queue.push(k); }
     }
 
-    // The walking limit is firm, except for a bus's closest stop to A or B: that one may be up to twice as far,
-    // so a bus that passes just outside the limit is not ruled out
+    // The first and last walk go to a bus's closest stop to A or B (stops at the same spot count as one), never to a
+    // farther stop to save riding. The walking limit is firm, except that this closest stop may be up to twice as far.
     const closest = (p) => routes.map(r => Math.min(...r.stops.map(s => metres(p, s))));
     const nearA = closest(from), nearB = closest(to);
-    const canWalk = (d, near) => d <= walk || (d <= walk * 2 && d <= near + 30);
+    const canWalk = (d, near) => d <= near + SAME_SPOT && d <= walk * 2;
 
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
       const d = metres(from, s);
-      if (!ban.has(b) && canWalk(d, nearA[b])) relax(key(b, i, 1), WALK_COST * d + EXCESS_COST * (d - nearA[b]) + BOARD_COST, null, { type: 'start', b, i, walk: d });
+      if (!ban.has(b) && canWalk(d, nearA[b])) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
     }));
 
     let best = null;
@@ -117,7 +115,7 @@
         // Get off here and walk to B
         const dEnd = metres(r.stops[i], to);
         if (canWalk(dEnd, nearB[b])) {
-          const total = node.cost + WALK_COST * dEnd + EXCESS_COST * (dEnd - nearB[b]);
+          const total = node.cost + WALK_COST * dEnd;
           if (!best || total < best.cost) best = { cost: total, k, dEnd };
         }
         // Get off here and board another bus at a stop within walking distance
@@ -181,12 +179,14 @@
   }
 
   // The best trip first, then other trips that use different buses (best of each, cheapest first)
-  function planAlternatives(routes, from, to, walk, opts = {}, max = 4) {
+  function planAlternatives(routes, from, to, walk, opts = {}, max = 5) {
     const found = new Map();            // buses used -> trip
     const tried = new Set();
     const queue = [new Set()];
+    // Every single bus on its own, so the direct trips are all found
+    routes.forEach((r, b) => queue.push(new Set(routes.map((_, k) => k).filter(k => k !== b))));
     let guard = 0;
-    while (queue.length && guard++ < 30) {
+    while (queue.length && guard++ < 60) {
       const ban = queue.shift();
       const id = [...ban].sort().join(',');
       if (tried.has(id)) continue;
@@ -198,7 +198,8 @@
       if (!found.has(sig) || t.cost < found.get(sig).cost) found.set(sig, t);
       if (ban.size < 2) for (const l of t.legs) if (l.type === 'ride') queue.push(new Set([...ban, l.b]));
     }
-    return [...found.values()].sort((a, b) => a.cost - b.cost).slice(0, max);
+    // Fewest changes of bus first, then the cheapest
+    return [...found.values()].sort((a, b) => a.changes - b.changes || a.cost - b.cost).slice(0, max);
   }
 
   const api = { prepare, plan, planAlternatives, routeSlice, metres };
