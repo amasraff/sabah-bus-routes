@@ -125,5 +125,15 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(alts.filter(t => t.legs.some(l => l.passesTerminal)).every(t => t.cost > alts[0].cost), 'trips via the terminal rank below it');
 }
 
+
+// The closest stop is where you board: a point between Alamesra I and Opp. 1 Borneo (closer to Alamesra I) boards at Alamesra I
+{
+  const A = { lat: 6.03363, lon: 116.13022 };
+  const sicc = routes.flatMap(r => r.stops).find(s => s.name === 'SICC');
+  const t = planner.planAlternatives(routes, A, sicc, 300)[0];
+  const first = t.legs.find(l => l.type === 'ride');
+  ok(first.fromStop.name === 'Alamesra I', 'boards at the closest stop (Alamesra I), got ' + first.fromStop.name);
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);
