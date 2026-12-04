@@ -28,6 +28,7 @@ const trip = {
   request: 0,         // newest planning request; older ones are ignored when they finish
   walk: 300,
   change: true,       // may the trip change from one bus to another
+  fitNext: false,     // zoom to the whole trip once, when A and B are first set (not when a pin is dragged or a setting changes)
 };
 
 let map = null;
@@ -181,6 +182,7 @@ function placePin(which) {
 }
 
 function setPoint(which, point) {
+  trip.fitNext = true;
   trip[which] = point;
   placePin(which);
   showNames();
@@ -291,7 +293,10 @@ function showFar(far) {
     more.addEventListener('click', () => setWalk(need));
     ui.result.appendChild(more);
   }
-  map.fitBounds(L.latLngBounds([[trip.from.lat, trip.from.lon], [trip.to.lat, trip.to.lon]]), { padding: [40, 40] });
+  if (trip.fitNext) {
+    trip.fitNext = false;
+    map.fitBounds(L.latLngBounds([[trip.from.lat, trip.from.lon], [trip.to.lat, trip.to.lon]]), { padding: [40, 40] });
+  }
 }
 
 function setWalk(m) {
@@ -361,7 +366,8 @@ function renderTrip(result, box, selected) {
   });
   box.appendChild(list);
 
-  if (selected) {
+  if (selected && trip.fitNext) {
+    trip.fitNext = false;
     const all = L.latLngBounds(result.legs.flatMap(l => l.type === 'ride' ? l.path : [[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]]));
     map.fitBounds(all, { padding: [30, 30] });
   }
@@ -400,6 +406,7 @@ function wireControls() {
   $('fromHere').addEventListener('click', locate);
   $('swap').addEventListener('click', () => {
     [trip.from, trip.to] = [trip.to, trip.from];
+    trip.fitNext = true;
     placePin('from'); placePin('to'); showNames(); replan();
   });
   ui.walk.addEventListener('input', () => setWalk(Number(ui.walk.value)));
