@@ -17,6 +17,7 @@ const trip = {
   result: null,
   hint: null,
   button: null,
+  request: 0,         // newest planning request; older ones are ignored when they finish
   walk: 300,          // own walking distance, so a long walk here doesn't change the nearby-stops row
 };
 
@@ -204,6 +205,7 @@ function tripLocate() {
 function tripMessage(text) {
   trip.result.replaceChildren(tripEl('p', 'trip-note', text));
   layoutAfterTransfers();
+  trip.result.scrollIntoView({ block: 'nearest' });
 }
 
 function tripDistance(m) {
@@ -211,11 +213,12 @@ function tripDistance(m) {
 }
 
 async function tripReplan() {
+  const request = ++trip.request;
   if (trip.layer) { trip.layer.remove(); trip.layer = null; }
   if (!trip.from || !trip.to) { trip.result.replaceChildren(); layoutAfterTransfers(); return; }
   tripMessage('Finding the best way…');
   const routes = await tripRoutes();
-  if (!trip.open) return;
+  if (!trip.open || request !== trip.request) return;
   if (!routes.length) { tripMessage('No routes with stops are available here yet.'); return; }
   const result = window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk);
   if (!result) {
