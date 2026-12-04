@@ -17,6 +17,7 @@ const trip = {
   result: null,
   hint: null,
   button: null,
+  walk: 300,          // own walking distance, so a long walk here doesn't change the nearby-stops row
 };
 
 function tripCards() {
@@ -112,11 +113,11 @@ function buildTripBox() {
   const slider = document.createElement('input');
   slider.type = 'range';
   slider.min = '50';
-  slider.max = '800';
+  slider.max = '3000';
   slider.step = '50';
-  const showWalk = () => { walkText.textContent = `Walking distance: ${state.walkMetres} m`; };
-  slider.addEventListener('input', () => { state.walkMetres = Number(slider.value); showWalk(); tripReplan(); });
-  box.syncWalk = () => { slider.value = String(state.walkMetres); showWalk(); };
+  const showWalk = () => { walkText.textContent = `Walking distance: ${trip.walk} m`; };
+  slider.addEventListener('input', () => { trip.walk = Number(slider.value); showWalk(); tripReplan(); });
+  box.syncWalk = () => { trip.slider = slider; slider.value = String(trip.walk); showWalk(); };
   walk.append(walkText, slider);
 
   trip.result = tripEl('div', 'trip-result');
@@ -216,14 +217,20 @@ async function tripReplan() {
   const routes = await tripRoutes();
   if (!trip.open) return;
   if (!routes.length) { tripMessage('No routes with stops are available here yet.'); return; }
-  const result = window.tripPlanner.plan(routes, trip.from, trip.to, state.walkMetres);
+  const result = window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk);
   if (!result) {
     // Usually a pin is too far from every stop: say which one and by how much
     const near = p => Math.min(...routes.flatMap(r => r.stops.map(s => window.tripPlanner.metres(p, s))));
-    const far = [['A', trip.from], ['B', trip.to]].map(([n, p]) => [n, Math.round(near(p))]).filter(([, m]) => m > state.walkMetres);
+    const far = [['A', trip.from], ['B', trip.to]].map(([n, p]) => [n, Math.round(near(p))]).filter(([, m]) => m > trip.walk);
     if (far.length) {
       const parts = far.map(([n, m]) => `${n} is ${tripDistance(m)} from the nearest stop`).join(' and ');
-      tripMessage(`${parts}, but walking distance is set to ${state.walkMetres} m. Move the pin closer to a stop, or raise the walking distance.`);
+      tripMessage(`${parts}, but walking distance is set to ${trip.walk} m.`);
+      const need = Math.min(3000, Math.ceil(Math.max(...far.map(([, m]) => m)) / 50) * 50);
+      const more = tripEl('button', 'trip-btn', `Allow walking up to ${tripDistance(need)}`);
+      more.type = 'button';
+      more.addEventListener('click', () => { trip.walk = need; trip.slider.value = String(need); trip.slider.dispatchEvent(new Event('input')); });
+      trip.result.appendChild(more);
+      if (need >= 3000 && far.some(([, m]) => m > 3000)) trip.result.appendChild(tripEl('p', 'trip-note', 'That is too far from any stop. Move the pin closer to a route.'));
       return;
     }
   }
@@ -294,6 +301,7 @@ async function openTrip() {
 
   trip.open = true;
   trip.picking = 'from';
+  trip.walk = state.walkMetres;
   mapPanel.hidden = false;
   mapLabel.textContent = 'Trip planner';
   mapActions.hidden = true;
