@@ -37,7 +37,8 @@ for (const walk of [100, 300, 800]) {
     const rides = r.legs.filter(l => l.type === 'ride');
     if (!r.walkOnly) {
       if (!rides.length || rides.some(l => l.stops < 1 || l.metres <= 0 || l.path.length < 2)) bad++;
-      if (r.legs.some(l => l.type === 'walk' && l.metres > walk + 1e-6)) bad++;
+      const lastIdx = r.legs.length - 1;   // first and last walks may be up to twice the limit (a bus's closest stop); walks between buses stay within it
+      if (r.legs.some((l, k) => l.type === 'walk' && l.metres > ((k === 0 || k === lastIdx) ? 2 * walk : walk) + 1e-6)) bad++;
       if (r.legs[0].type !== 'walk' || r.legs[r.legs.length - 1].type !== 'walk') bad++;
       for (let k = 1; k < r.legs.length; k++) if (r.legs[k].type === 'ride' && r.legs[k - 1].type === 'ride' && planner.metres(r.legs[k - 1].toStop, r.legs[k].fromStop) > 1) bad++;   // changing buses at the very same spot has no walk
     }
@@ -64,7 +65,7 @@ ok(planner.plan(routes, { lat: 5.5, lon: 116.5 }, s01.stops[3], 300) === null, '
 
 // Loop wrap: from the last stop to the first stop rides the end of the loop
 const last = s01.stops[s01.stops.length - 1];
-t = planner.plan([s01], last, s01.stops[6], 10);
+t = planner.plan([s01], last, s01.stops[6], 5);
 const wrap = t && t.legs.find(l => l.type === 'ride');
 ok(wrap && wrap.metres > 0 && wrap.fromStop.along > wrap.toStop.along, 'a ride can carry on past the end of a loop (' + (wrap && wrap.stops) + ' stops)');
 
@@ -90,6 +91,15 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   const t = planner.plan([s04], from, sicc, 1500);
   const ride = t && t.legs.find(l => l.type === 'ride');
   ok(ride && ride.toStop.name === 'Pelabuhan Lama', 'S04 to SICC gets off at the closest stop (Pelabuhan Lama)');
+}
+
+
+// A bus whose closest stop is just outside the walking limit still counts: Alamesra I to SICC at 300 m is one bus, not two
+{
+  const al = routes.flatMap(r => r.stops).find(s => s.name === 'Alamesra I');
+  const sicc = routes.flatMap(r => r.stops).find(s => s.name === 'SICC');
+  const t = planner.plan(routes, al, sicc, 300);
+  ok(t && t.changes === 0, 'Alamesra I to SICC needs no change of bus');
 }
 
 console.log('failures', fail);
