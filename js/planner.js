@@ -198,8 +198,10 @@
       if (!found.has(sig) || t.cost < found.get(sig).cost) found.set(sig, t);
       if (ban.size < 2) for (const l of t.legs) if (l.type === 'ride') queue.push(new Set([...ban, l.b]));
     }
-    // Fewest changes of bus first, then the cheapest
-    return [...found.values()].sort((a, b) => a.changes - b.changes || a.cost - b.cost).slice(0, max);
+    // Fewest changes of bus first; among those, trips that stay on the way come before trips that go back round the loop
+    // (past its end); then the cheapest
+    const backRound = t => t.legs.some(l => l.passesTerminal) ? 1 : 0;
+    return [...found.values()].sort((a, b) => a.changes - b.changes || backRound(a) - backRound(b) || a.cost - b.cost).slice(0, max);
   }
 
   const api = { prepare, plan, planAlternatives, routeSlice, metres };
