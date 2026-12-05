@@ -12,6 +12,11 @@
   // Riding on past the end of a loop means the bus goes back to its terminal first and may wait there before it sets off again
   const LAYOVER_COST = 6000;   // counts as this many metres of riding, so such trips come last
   const LAYOVER_MIN = 10;      // minutes added to the rough time
+  // Buses that stop anywhere along the road (no fixed stops): the route is cut into points this far apart, and the rider
+  // is sent to the roadside there. They can only be joined or left at a stop of a stops-only bus (a "hub").
+  const FLAG_SPACING = 100;    // metres between roadside points
+  const FLAG_TOL = 30;         // metres: roadside points this close to the closest one count as the same place (the road's other side)
+  const HUB_RADIUS = 60;       // metres: a roadside point this close to a bus stop is that stop
 
   const orderStops = root.orderStops || (typeof require === 'function' ? require('./stops-order.js').orderStops : null);
 
@@ -33,13 +38,49 @@
     const total = cum[cum.length - 1];
     const first = { lat: pts[0][0], lon: pts[0][1] };
     const last = { lat: pts[pts.length - 1][0], lon: pts[pts.length - 1][1] };
+    let stops = orderStops(bus.lines, bus.stops || []);
+    if (bus.flagDown) {
+      // Roadside points along the whole route, with any named places (start, destination) among them
+      const roadside = [];
+      for (let d = 0; d <= total; d += FLAG_SPACING) {
+        let k = 0;
+        while (k < cum.length - 2 && cum[k + 1] < d) k++;
+        const len = cum[k + 1] - cum[k];
+        const t = len ? Math.max(0, Math.min(1, (d - cum[k]) / len)) : 0;
+        roadside.push({ name: 'Roadside', virtual: true, along: d,
+          lat: pts[k][0] + t * (pts[k + 1][0] - pts[k][0]), lon: pts[k][1] + t * (pts[k + 1][1] - pts[k][1]) });
+      }
+      stops = [...stops, ...roadside].sort((a, b) => a.along - b.along);
+    }
     return {
       id: bus.id,
       label: bus.label,
+      flag: !!bus.flagDown,
       pts, cum, total,
       loop: metres(first, last) < 60,       // a loop carries on from its end back to its start
-      stops: orderStops(bus.lines, bus.stops),
+      stops,
     };
+  }
+
+  // Where a flag-down bus can be joined or left: at the stops of stops-only buses. Worked out once per set of routes.
+  const hubCache = new WeakMap();
+  function hubsOf(routes) {
+    if (hubCache.has(routes)) return hubCache.get(routes);
+    const centres = [];                       // places where a stops-only bus stops
+    routes.forEach(r => { if (!r.flag) r.stops.forEach(s => { if (!centres.some(c => metres(c, s) < 40)) centres.push({ lat: s.lat, lon: s.lon }); }); });
+    const members = centres.map(() => []);    // hub -> [{ b, i }]
+    const hubAt = routes.map(() => []);       // route -> stop -> hub (or -1)
+    routes.forEach((r, b) => {
+      r.stops.forEach((s, i) => {
+        let best = -1, dist = r.flag ? HUB_RADIUS : 40;
+        centres.forEach((c, h) => { const d = metres(c, s); if (d < dist) { dist = d; best = h; } });
+        hubAt[b][i] = best;
+        if (best >= 0) members[best].push({ b, i });
+      });
+    });
+    const hubs = { hubAt, members };
+    hubCache.set(routes, hubs);
+    return hubs;
   }
 
   // Distance the bus travels from stop i to stop j (j is later on the route, or earlier on a loop)
@@ -73,33 +114,58 @@
     const noChange = !!opts.noChange;     // true: direct trips only
     const direct = metres(from, to);
     const nodes = new Map();           // key -> { cost, prev, info }
-    const queue = [];                  // simple binary-free queue; the graph is small
+    const heap = [];                   // binary heap of [cost, key]
+    const hubs = hubsOf(routes);
     const key = (b, i, f) => `${b}:${i}:${f}`;
 
     function relax(k, cost, prev, info) {
       const old = nodes.get(k);
-      if (!old || cost < old.cost - 1e-9) { nodes.set(k, { cost, prev, info }); queue.push(k); }
+      if (!old || cost < old.cost - 1e-9) { nodes.set(k, { cost, prev, info }); push(cost, k); }
+    }
+    function push(cost, k) {
+      heap.push([cost, k]);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p][0] <= heap[i][0]) break;
+        [heap[p], heap[i]] = [heap[i], heap[p]];
+        i = p;
+      }
+    }
+    function pop() {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = 2 * i + 1, r = l + 1;
+          let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]];
+          i = m;
+        }
+      }
+      return top[1];
     }
 
     // The first and last walk go to a bus's closest stop to A or B (stops at the same spot count as one), never to a
     // farther stop to save riding. The walking limit is firm, except that this closest stop may be up to twice as far.
     const closest = (p) => routes.map(r => Math.min(...r.stops.map(s => metres(p, s))));
     const nearA = closest(from), nearB = closest(to);
-    const canWalk = (d, near) => d <= near + SAME_SPOT && d <= walk * 2;
+    const canWalk = (d, near, b) => d <= near + (routes[b].flag ? FLAG_TOL : SAME_SPOT) && d <= walk * 2;
 
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
       const d = metres(from, s);
-      if (!ban.has(b) && canWalk(d, nearA[b])) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
+      if (!ban.has(b) && canWalk(d, nearA[b], b)) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
     }));
 
     let best = null;
-    // Dijkstra with a plain array queue (a few hundred nodes at most)
     const done = new Set();
-    while (queue.length) {
-      let qi = 0;
-      for (let k = 1; k < queue.length; k++) if (nodes.get(queue[k]).cost < nodes.get(queue[qi]).cost) qi = k;
-      const k = queue.splice(qi, 1)[0];
+    while (heap.length) {
+      const k = pop();
       if (done.has(k)) continue;
       done.add(k);
       const node = nodes.get(k);
@@ -114,18 +180,31 @@
       if (f === 0) {
         // Get off here and walk to B
         const dEnd = metres(r.stops[i], to);
-        if (canWalk(dEnd, nearB[b])) {
+        if (canWalk(dEnd, nearB[b], b)) {
           const total = node.cost + WALK_COST * dEnd;
           if (!best || total < best.cost) best = { cost: total, k, dEnd };
         }
-        // Get off here and board another bus at a stop within walking distance
-        routes.forEach((r2, b2) => {
-          if (b2 === b || ban.has(b2) || noChange) return;
-          r2.stops.forEach((s2, i2) => {
-            const d = metres(r.stops[i], s2);
-            if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d });
-          });
-        });
+        // Get off here and board another bus: stops-only buses change at a stop within walking distance;
+        // a flag-down bus is joined or left only at a stop of a stops-only bus
+        if (!noChange) {
+          if (!r.flag) {
+            routes.forEach((r2, b2) => {
+              if (b2 === b || ban.has(b2) || r2.flag) return;
+              r2.stops.forEach((s2, i2) => {
+                const d = metres(r.stops[i], s2);
+                if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d });
+              });
+            });
+          }
+          const hub = hubs.hubAt[b][i];
+          if (hub >= 0) {
+            for (const m of hubs.members[hub]) {
+              if (m.b === b || ban.has(m.b) || (!r.flag && !routes[m.b].flag)) continue;
+              const d = metres(r.stops[i], routes[m.b].stops[m.i]);
+              relax(key(m.b, m.i, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2: m.b, i2: m.i, walk: d });
+            }
+          }
+        }
       }
     }
 
@@ -145,7 +224,7 @@
       const info = step.info;
       if (info.type === 'start') {
         legs.push({ type: 'walk', from, to: routes[info.b].stops[info.i], metres: info.walk });
-        ride = { type: 'ride', bus: routes[info.b].id, label: routes[info.b].label, b: info.b, from: info.i, to: info.i, metres: 0, stops: 0 };
+        ride = { type: 'ride', bus: routes[info.b].id, label: routes[info.b].label, b: info.b, flag: routes[info.b].flag, from: info.i, to: info.i, metres: 0, stops: 0 };
       } else if (info.type === 'ride') {
         ride.to = info.j;
         ride.metres += rideMetres(routes[info.b], info.i, info.j);
@@ -154,7 +233,7 @@
       } else {   // change
         flush();
         if (info.walk > 0) legs.push({ type: 'walk', from: routes[info.b].stops[info.i], to: routes[info.b2].stops[info.i2], metres: info.walk });
-        ride = { type: 'ride', bus: routes[info.b2].id, label: routes[info.b2].label, b: info.b2, from: info.i2, to: info.i2, metres: 0, stops: 0 };
+        ride = { type: 'ride', bus: routes[info.b2].id, label: routes[info.b2].label, b: info.b2, flag: routes[info.b2].flag, from: info.i2, to: info.i2, metres: 0, stops: 0 };
       }
     }
     flush();

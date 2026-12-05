@@ -163,5 +163,35 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(flags.includes(true) && flags.indexOf(true) > flags.lastIndexOf(false), 'direct trips going back round the loop come last (' + flags.join(',') + ')');
 }
 
+
+// Buses that stop anywhere along the road (KK Local): boarded at the roadside, changed only at a stop of a stops-only bus
+{
+  const localDir = path.join(__dirname, '..', 'Data', 'gpx', 'kk_local_buses');
+  const local = fs.readdirSync(localDir).filter(f => f.endsWith('.gpx')).sort().map(f => {
+    const { lines, stops } = readGpx(fs.readFileSync(path.join(localDir, f), 'utf8'));
+    return planner.prepare({ id: f, label: f.replace(/\.gpx$/, ''), lines, stops, flagDown: true });
+  });
+  const mixed = [...routes, ...local];
+  ok(local.length === 11 && local.every(r => r.flag && r.stops.some(s => s.virtual)), 'KK Local routes get roadside points');
+  const inanam = local.find(r => r.label.startsWith('4_'));
+  const at = f => { const s = inanam.stops[Math.floor(inanam.stops.length * f)]; return { lat: s.lat + 0.0002, lon: s.lon + 0.0002 }; };
+  const t = planner.planAlternatives(mixed, at(0.15), at(0.3), 300);
+  ok(t.length >= 1 && t[0].changes === 0 && t[0].legs.some(l => l.flag), 'a trip along a KK Local road is one ride boarded at the roadside');
+  const stopsOnly = routes.flatMap(r => r.stops);
+  let changes = 0, bad = 0;
+  for (let k = 0; k < 30; k++) {
+    const pick = (list) => { const r = list[(k * 7 + 3) % list.length]; const s = r.stops[(k * 53) % r.stops.length]; return { lat: s.lat + 0.0001, lon: s.lon }; };
+    for (const trip of planner.planAlternatives(mixed, pick(local), pick(mixed), 300)) {
+      const rides = trip.legs.filter(l => l.type === 'ride');
+      for (let i = 1; i < rides.length; i++) {
+        if (!rides[i].flag && !rides[i - 1].flag) continue;
+        changes++;
+        if (Math.min(...stopsOnly.map(s => planner.metres(s, rides[i].fromStop))) > 60) bad++;
+      }
+    }
+  }
+  ok(bad === 0, `every change to or from a KK Local bus is at a stops-only bus stop (${changes} checked)`);
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);
