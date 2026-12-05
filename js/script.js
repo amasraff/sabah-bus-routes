@@ -325,8 +325,11 @@ function renderRoutes(rawData) {
     const gpxFiles = [...new Set((region.buses || [])
       .flatMap(b => [b.gpx, ...(b.towards || []).map(t => t.gpx)])
       .map(gpxPath).filter(Boolean))];
-    if (gpxFiles.length) header.appendChild(buildPackButton(region.region, gpxFiles));
-    if (window.offlineSaver?.supported && state.activeRegionFile) header.appendChild(window.offlineSaver.button([state.activeRegionFile], region.region));
+    const actions = document.createElement('div');
+    actions.className = 'region-actions';
+    if (gpxFiles.length) actions.appendChild(buildPackButton(region.region, gpxFiles));
+    if (window.offlineSaver?.supported && state.activeRegionFile) actions.appendChild(window.offlineSaver.button([state.activeRegionFile], region.region));
+    if (actions.children.length) header.appendChild(actions);
     group.appendChild(header);
 
     // Bus cards
