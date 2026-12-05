@@ -10,9 +10,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Sabah Bus">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <style>
+    .offline-wrap { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .offline-note { font-size: 0.76rem; opacity: 0.75; }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
@@ -885,8 +886,9 @@
     </div>
   </dialog>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="js/basemap.js" defer></script>
+  <script src="js/offline.js" defer></script>
   <script src="js/gpx-pack.js" defer></script>
   <script src="js/stops-order.js" defer></script>
   <script src="js/script.js" defer></script>

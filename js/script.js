@@ -93,10 +93,7 @@ function ensureMap() {
   if (!window.L) return false;
   if (!map) {
     map = L.map('map').setView(KK_CENTRE, 12);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    window.addBasemap(map);
     map.on('click', () => clearTransfers());
   }
   map.invalidateSize();
@@ -329,6 +326,7 @@ function renderRoutes(rawData) {
       .flatMap(b => [b.gpx, ...(b.towards || []).map(t => t.gpx)])
       .map(gpxPath).filter(Boolean))];
     if (gpxFiles.length) header.appendChild(buildPackButton(region.region, gpxFiles));
+    if (window.offlineSaver?.supported && state.activeRegionFile) header.appendChild(window.offlineSaver.button([state.activeRegionFile], region.region));
     group.appendChild(header);
 
     // Bus cards
@@ -862,7 +860,10 @@ async function loadRegion(fileName, label, btn) {
     renderRoutes(data);
   } catch (err) {
     console.error('[sabah-bus] loadRegion failed:', err);
-    showError(`Could not load "${label}". ${err.message}`);
+    state.activeRegionFile = null;   // so tapping the same region again tries again
+    showError(navigator.onLine === false
+      ? `"${label}" is not saved on this phone, and there is no internet. Connect and tap "Save for offline" on this region while you have signal.`
+      : `Could not load "${label}". ${err.message}`);
   }
 }
 
