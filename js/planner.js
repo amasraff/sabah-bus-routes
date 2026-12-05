@@ -114,6 +114,7 @@
   function plan(routes, from, to, walk, opts = {}) {
     const ban = opts.ban || new Set();   // route numbers that may not be used
     const noChange = !!opts.noChange;     // true: direct trips only
+    const minLeg = opts.shortHops ? 0 : MIN_LEG;   // shortHops: allow rides under 1.5 km (e.g. for heavy bags)
     const direct = metres(from, to);
     const nodes = new Map();           // key -> { cost, prev, info }
     const heap = [];                   // binary heap of [cost, key]
@@ -184,7 +185,7 @@
         // Get off here and walk to B
         const dEnd = metres(r.stops[i], to);
         const rideLen = rideMetres(r, node.rideFrom, i);
-        const longEnough = rideLen >= MIN_LEG;   // a short ride is only fine when it is the whole trip
+        const longEnough = rideLen >= minLeg;   // a short ride is only fine when it is the whole trip
         if (canWalk(dEnd, nearB[b], b) && (longEnough || node.used.length === 1)) {
           const total = node.cost + WALK_COST * dEnd;
           if (!best || total < best.cost) best = { cost: total, k, dEnd };

@@ -238,5 +238,18 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(trips > 10 && short === 0, `no ride under 1.5 km in a trip with changes (${trips} trips checked)`);
 }
 
+
+// With short hops allowed, short rides come back (the option for people with heavy bags)
+{
+  const all = [...routes];
+  let short = 0;
+  for (let k = 0; k < 60; k++) {
+    const pick = n => { const r = all[(k * n + 2) % all.length]; const s = r.stops[(k * 13 * n) % r.stops.length]; return { lat: s.lat + 0.0001, lon: s.lon }; };
+    for (const t of planner.planAlternatives(all, pick(3), pick(7), 300, { shortHops: true }))
+      if (t.changes > 0 && t.legs.some(l => l.type === 'ride' && l.metres < 1500)) short++;
+  }
+  ok(short > 0, `shortHops allows rides under 1.5 km (${short} found)`);
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);
