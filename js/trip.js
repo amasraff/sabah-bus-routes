@@ -48,6 +48,17 @@ function gpxPath(path) {
   return /^Data\/gpx\/(?!.*\.\.).+\.gpx$/i.test(t) ? t : null;
 }
 
+// Same wording as the route cards: complete, partial or undef (nothing checked yet)
+function statusOf(notes) {
+  switch ((notes || '').trim().toLowerCase()) {
+    case 'complete': return 'complete';
+    case 'partial':
+    case 'incomplete': return 'partial';
+    default: return 'undef';
+  }
+}
+const STATUS_ORDER = ['undef', 'partial', 'complete'];   // worst first
+
 function busesOf(raw) {
   const arr = Array.isArray(raw) ? raw : [raw];
   const buses = arr.flatMap(r => (r.buses || r.routes || []).map(bus => ({ bus, flag: r.stops_anywhere === true })));
@@ -58,6 +69,7 @@ function busesOf(raw) {
       badge: (name && name.toLowerCase() !== 'undef' ? name : '') || bus.operator || 'Bus',
       gpx,
       flag,   // stops anywhere along its road, not only at bus stops
+      status: (bus.towards || []).map(t => statusOf(t.notes)).sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b))[0] || 'undef',
       hasStops: Array.isArray(bus.stops) && bus.stops.length >= MIN_STOPS,   // a start and an end alone is not enough to plan with
     };
   });
@@ -67,7 +79,10 @@ function busesOf(raw) {
     if (!b.gpx) continue;
     const seen = byFile.get(b.gpx);
     if (!seen) byFile.set(b.gpx, { ...b });
-    else if (!seen.badge.split(' / ').includes(b.badge)) seen.badge += ` / ${b.badge}`;
+    else {
+      if (!seen.badge.split(' / ').includes(b.badge)) seen.badge += ` / ${b.badge}`;
+      if (STATUS_ORDER.indexOf(b.status) < STATUS_ORDER.indexOf(seen.status)) seen.status = b.status;   // the weakest one counts
+    }
   }
   return [...byFile.values()];
 }
@@ -140,7 +155,9 @@ function tripRoutes() {
       const routes = [];
       loaded.forEach((r, i) => {
         if (r.status !== 'fulfilled' || !r.value.lines.length || (!r.value.stops.length && !buses[i].flag)) return;
-        routes.push(window.tripPlanner.prepare({ id: routes.length, label: buses[i].badge, lines: r.value.lines, stops: r.value.stops, flagDown: buses[i].flag }));
+        const route = window.tripPlanner.prepare({ id: routes.length, label: buses[i].badge, lines: r.value.lines, stops: r.value.stops, flagDown: buses[i].flag });
+        route.status = buses[i].status;
+        routes.push(route);
       });
       return routes;
     });
@@ -176,6 +193,14 @@ function placeName(stop) {
     placeNames.set(stop, best ? `the roadside near ${best.name}` : 'the roadside');
   }
   return placeNames.get(stop);
+}
+
+// A small badge for routes that are not complete yet (complete routes get none)
+function statusPill(route) {
+  if (!route || route.status === 'complete') return null;
+  const pill = el('span', `trip-status ${route.status}`, route.status === 'partial' ? 'Partial' : 'Undef');
+  pill.title = route.status === 'partial' ? 'This route is only partly mapped or checked.' : 'This route has not been checked yet.';
+  return pill;
 }
 
 function setHint(text) { ui.hint.textContent = text; }
@@ -380,8 +405,15 @@ function showChoice(index) {
     const selected = i === index;
     const section = el('section', 'trip-option' + (selected ? ' selected' : ''));
     if (trip.trips.length > 1 && !t.walkOnly) {
-      const buses = t.legs.filter(l => l.type === 'ride').map(l => l.label).join(' + ');
-      section.appendChild(el('h3', 'trip-option-title', `${i === 0 ? 'Best' : `Option ${i + 1}`}: ${buses}${selected ? '' : ' (tap to show on map)'}`));
+      const title = el('h3', 'trip-option-title', `${i === 0 ? 'Best' : `Option ${i + 1}`}: `);
+      t.legs.filter(l => l.type === 'ride').forEach((l, n) => {
+        if (n) title.append(' + ');
+        title.append(l.label);
+        const pill = statusPill(trip.routes[l.b]);
+        if (pill) title.append(' ', pill);
+      });
+      if (!selected) title.append(' (tap to show on map)');
+      section.appendChild(title);
     }
     renderTrip(t, section, selected);
     if (!selected) section.addEventListener('click', () => showChoice(i));
@@ -439,7 +471,8 @@ function renderTrip(result, box, selected) {
       const prev = result.legs[i - 1];
       if (prev && prev.type === 'ride') li.appendChild(el('div', 'trip-change', `Change buses at ${placeName(leg.fromStop)}`));
       const howFar = leg.flag ? distanceText(leg.metres) : `${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${distanceText(leg.metres)}`;
-      li.append(el('span', '', 'Take '), badge,
+      const pill = statusPill(trip.routes[leg.b]);
+      li.append(el('span', '', 'Take '), badge, ...(pill ? [' ', pill] : []),
         el('span', '', ` from ${placeName(leg.fromStop)} to ${placeName(leg.toStop)} · ${howFar}`));
       if (leg.fromStop.virtual) li.appendChild(el('div', 'trip-change', 'No bus stop here: wait at the roadside, where it is safe, and flag the bus down.'));
       if (leg.toStop.virtual) li.appendChild(el('div', 'trip-change', 'Tell the driver where to let you off.'));
