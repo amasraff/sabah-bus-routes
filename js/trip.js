@@ -50,16 +50,26 @@ function gpxPath(path) {
 
 function busesOf(raw) {
   const arr = Array.isArray(raw) ? raw : [raw];
-  const buses = arr.flatMap(r => r.buses || r.routes || []);
-  return buses.map(bus => {
+  const buses = arr.flatMap(r => (r.buses || r.routes || []).map(bus => ({ bus, flag: r.stops_anywhere === true })));
+  const found = buses.map(({ bus, flag }) => {
     const gpx = [bus.gpx, ...(bus.towards || []).map(t => t.gpx)].map(gpxPath).find(Boolean) || null;
     const name = String(bus.busName || '').trim().replace(/^\[|\]$/g, '');
     return {
       badge: (name && name.toLowerCase() !== 'undef' ? name : '') || bus.operator || 'Bus',
       gpx,
+      flag,   // stops anywhere along its road, not only at bus stops
       hasStops: Array.isArray(bus.stops) && bus.stops.length >= MIN_STOPS,   // a start and an end alone is not enough to plan with
     };
   });
+  // Buses that share one GPX file (4A and 4B, say) are one route for planning
+  const byFile = new Map();
+  for (const b of found) {
+    if (!b.gpx) continue;
+    const seen = byFile.get(b.gpx);
+    if (!seen) byFile.set(b.gpx, { ...b });
+    else if (!seen.badge.split(' / ').includes(b.badge)) seen.badge += ` / ${b.badge}`;
+  }
+  return [...byFile.values()];
 }
 
 async function loadNetworks() {
@@ -68,7 +78,7 @@ async function loadNetworks() {
   const loaded = await Promise.allSettled(files.map(f => fetchJson(f.fileName)));
   trip.networks = files.map((f, i) => {
     const buses = loaded[i].status === 'fulfilled' ? busesOf(loaded[i].value) : [];
-    return { label: f.label, buses: buses.filter(b => b.gpx && b.hasStops) };
+    return { label: f.label, buses: buses.filter(b => b.flag || b.hasStops) };
   });
 }
 
@@ -129,8 +139,8 @@ function tripRoutes() {
     trip.routeCache[key] = Promise.allSettled(buses.map(loadGeometry)).then(loaded => {
       const routes = [];
       loaded.forEach((r, i) => {
-        if (r.status !== 'fulfilled' || !r.value.lines.length || !r.value.stops.length) return;
-        routes.push(window.tripPlanner.prepare({ id: routes.length, label: buses[i].badge, lines: r.value.lines, stops: r.value.stops }));
+        if (r.status !== 'fulfilled' || !r.value.lines.length || (!r.value.stops.length && !buses[i].flag)) return;
+        routes.push(window.tripPlanner.prepare({ id: routes.length, label: buses[i].badge, lines: r.value.lines, stops: r.value.stops, flagDown: buses[i].flag }));
       });
       return routes;
     });
@@ -148,6 +158,24 @@ function el(tag, className, text) {
 
 function distanceText(m) {
   return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`;
+}
+
+// A name for a stop. Buses that stop anywhere have roadside points instead of stops: name those after the closest real stop
+const placeNames = new WeakMap();
+function placeName(stop) {
+  if (!stop.virtual) return stop.name;
+  if (!placeNames.has(stop)) {
+    let best = null, dist = 500;
+    for (const r of trip.routes) {
+      for (const q of r.stops) {
+        if (q.virtual) continue;
+        const d = window.tripPlanner.metres(stop, q);
+        if (d < dist) { dist = d; best = q; }
+      }
+    }
+    placeNames.set(stop, best ? `the roadside near ${best.name}` : 'the roadside');
+  }
+  return placeNames.get(stop);
 }
 
 function setHint(text) { ui.hint.textContent = text; }
@@ -213,7 +241,7 @@ async function setFromName(which, text) {
   if (trip[which]?.name && trip[which].name.toLowerCase() === name) return;   // already set (the browser repeats 'change' on blur)
   if (!name) { trip[which] = null; placePin(which); replan(); return; }
   const routes = await tripRoutes();
-  const stops = routes.flatMap(r => r.stops);
+  const stops = routes.flatMap(r => r.stops).filter(s => !s.virtual);
   const found = stops.find(s => s.name.toLowerCase() === name) || stops.find(s => s.name.toLowerCase().includes(name));
   if (!found) { message('No stop with that name. Pick one from the list, or tap the map.'); return; }
   setPoint(which, { lat: found.lat, lon: found.lon, name: found.name });
@@ -236,7 +264,8 @@ function locate() {
 // ─── Planning ─────────────────────────────────────────────────────────────────
 // The closest few stops to a point (one per spot, so same-place stops don't fill the list)
 function nearestStops(p, routes, count) {
-  const all = routes.flatMap(r => r.stops).map(s => ({ name: s.name, lat: s.lat, lon: s.lon, metres: window.tripPlanner.metres(p, s) }));
+  trip.routes = routes;
+  const all = routes.flatMap(r => r.stops).map(s => ({ name: placeName(s), lat: s.lat, lon: s.lon, metres: window.tripPlanner.metres(p, s) }));
   all.sort((a, b) => a.metres - b.metres);
   const picked = [];
   for (const s of all) {
@@ -256,6 +285,7 @@ async function replan() {
   if (request !== trip.request) return;
   if (!routes.length) { message('No routes with stops are available in this choice yet.'); return; }
 
+  trip.routes = routes;
   const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change });
   if (!trips.length) {
     // A pin is too far from every stop: offer the closest stops, whatever the walking distance
@@ -323,6 +353,7 @@ function drawStops() {
     trip.stopLayer.addLayer(faded);
     faded.bringToBack();   // only works once it is on the map
     for (const s of trip.routes[b].stops) {
+      if (s.virtual) continue;
       const key = `${s.name}|${s.lat.toFixed(5)}|${s.lon.toFixed(5)}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -397,7 +428,7 @@ function renderTrip(result, box, selected) {
     const li = document.createElement('li');
     let path;
     if (leg.type === 'walk') {
-      const target = i === last ? (trip.to?.name ? `B (${trip.to.name})` : 'B') : leg.to.name;
+      const target = i === last ? (trip.to?.name ? `B (${trip.to.name})` : 'B') : placeName(leg.to);
       li.textContent = `Walk ${distanceText(leg.metres)} to ${target}`;
       path = [[leg.from.lat, leg.from.lon], [leg.to.lat, leg.to.lon]];
       if (selected) trip.layer.addLayer(L.polyline(path, { color: '#4b5563', weight: 4, dashArray: '2 8', interactive: false }));
@@ -406,16 +437,19 @@ function renderTrip(result, box, selected) {
       const badge = el('span', 'trip-bus', leg.label);
       badge.style.background = colour;
       const prev = result.legs[i - 1];
-      if (prev && prev.type === 'ride') li.appendChild(el('div', 'trip-change', `Change buses at ${leg.fromStop.name}`));
+      if (prev && prev.type === 'ride') li.appendChild(el('div', 'trip-change', `Change buses at ${placeName(leg.fromStop)}`));
+      const howFar = leg.flag ? distanceText(leg.metres) : `${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${distanceText(leg.metres)}`;
       li.append(el('span', '', 'Take '), badge,
-        el('span', '', ` from ${leg.fromStop.name} to ${leg.toStop.name} · ${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${distanceText(leg.metres)}`));
+        el('span', '', ` from ${placeName(leg.fromStop)} to ${placeName(leg.toStop)} · ${howFar}`));
+      if (leg.fromStop.virtual) li.appendChild(el('div', 'trip-change', 'No bus stop here: wait at the roadside, where it is safe, and flag the bus down.'));
+      if (leg.toStop.virtual) li.appendChild(el('div', 'trip-change', 'Tell the driver where to let you off.'));
       if (leg.passesTerminal) li.appendChild(el('div', 'trip-change', 'This ride goes past the end of the loop: the bus returns to its terminal and may wait there before setting off again.'));
       path = leg.path;
       if (selected) {
         trip.layer.addLayer(L.polyline(path, { color: colour, weight: 6, opacity: 0.9, interactive: false }));
         for (const m of arrowsAlong(path, colour)) trip.layer.addLayer(m);
         for (const s of [leg.fromStop, leg.toStop]) {
-          trip.layer.addLayer(L.circleMarker([s.lat, s.lon], { radius: 6, color: colour, weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(s.name));
+          trip.layer.addLayer(L.circleMarker([s.lat, s.lon], { radius: 6, color: colour, weight: 3, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(placeName(s)));
         }
       }
     }
@@ -438,7 +472,7 @@ async function showNetwork() {
   ui.stops.replaceChildren();
   const routes = await tripRoutes();
   if (key !== trip.active) return;
-  const names = [...new Set(routes.flatMap(r => r.stops.map(s => s.name)))].sort();
+  const names = [...new Set(routes.flatMap(r => r.stops.filter(s => !s.virtual).map(s => s.name)))].sort();
   ui.stops.replaceChildren(...names.map(n => { const o = document.createElement('option'); o.value = n; return o; }));
   if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), { padding: [20, 20] });
 }
