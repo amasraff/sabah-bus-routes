@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id);
 const ui = {
   network: $('network'), hint: $('hint'), result: $('result'), stops: $('tripStops'),
   inputs: { from: $('fromInput'), to: $('toInput') },
-  walk: $('walk'), walkText: $('walkText'), change: $('change'), showStops: $('showStops'),
+  walk: $('walk'), walkText: $('walkText'), change: $('change'), shortHops: $('shortHops'), showStops: $('showStops'),
 };
 
 const trip = {
@@ -28,6 +28,7 @@ const trip = {
   choice: 0,
   request: 0,         // newest planning request; older ones are ignored when they finish
   walk: 300,
+  shortHops: false,   // allow rides under 1.5 km when changing buses
   change: true,       // may the trip change from one bus to another
   routes: [],         // the prepared routes the trips were planned on
   stopLayer: null,    // small dots for every stop of the buses in the chosen trip
@@ -311,7 +312,7 @@ async function replan() {
   if (!routes.length) { message('No routes with stops are available in this choice yet.'); return; }
 
   trip.routes = routes;
-  const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change });
+  const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change, shortHops: trip.shortHops });
   if (!trips.length) {
     // A pin is too far from every stop: offer the closest stops, whatever the walking distance
     const far = [['A', 'from'], ['B', 'to']].map(([n, w]) => [n, w, nearestStops(trip[w], routes, 4)]).filter(([, , list]) => list[0].metres > trip.walk);
@@ -543,6 +544,7 @@ function wireControls() {
   ui.walk.addEventListener('input', () => setWalk(Number(ui.walk.value)));
   ui.showStops.addEventListener('change', drawStops);
   ui.change.addEventListener('change', () => { trip.change = ui.change.checked; replan(); });
+  ui.shortHops.addEventListener('change', () => { trip.shortHops = ui.shortHops.checked; replan(); });
   ui.network.addEventListener('change', () => {
     trip.active = ui.network.value;
     clearPoints();
