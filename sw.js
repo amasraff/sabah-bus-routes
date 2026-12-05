@@ -103,14 +103,28 @@ async function dataRequest(request, regionFile) {
   return networkFirst(request, cacheName, { updateIfSaved: 'always' });
 }
 
+// Escape hatch: open the site with ?reset-offline to wipe every saved copy and this service worker.
+async function reset(url) {
+  const keys = await caches.keys();
+  await Promise.all(keys.filter(k => k.startsWith(NS)).map(k => caches.delete(k)));
+  await self.registration.unregister();
+  const clean = new URL(url);
+  clean.searchParams.delete('reset-offline');
+  return fetch(new Request(clean.href, { cache: 'reload' }));
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || !url.pathname.startsWith(NS)) return;
 
-  if (url.pathname.endsWith('.pmtiles')) { event.respondWith(mapRequest(request)); return; }
+  // Whatever goes wrong in here, fall back to a plain network request: the site must never be worse off than without this file
+  const safe = promise => promise.catch(() => fetch(request));
+
+  if (url.searchParams.has('reset-offline')) { event.respondWith(reset(url.href).catch(() => fetch(request))); return; }
+  if (url.pathname.endsWith('.pmtiles')) { event.respondWith(safe(mapRequest(request))); return; }
   const region = regionOf(url.pathname);
-  if (region) { event.respondWith(dataRequest(request, region)); return; }
-  event.respondWith(networkFirst(request, SHELL, { updateIfSaved: 'always' }));
+  if (region) { event.respondWith(safe(dataRequest(request, region))); return; }
+  event.respondWith(safe(networkFirst(request, SHELL, { updateIfSaved: 'always' })));
 });
