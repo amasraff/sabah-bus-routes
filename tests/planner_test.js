@@ -222,5 +222,21 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(mixedUp === 0, 'trips with 3+ changes are hidden when 0-2 change trips exist');
 }
 
+
+// When a trip changes buses, no ride in it is a short hop (that bit is walked instead)
+{
+  const all = [...routes];
+  let trips = 0, short = 0;
+  for (let k = 0; k < 60; k++) {
+    const pick = n => { const r = all[(k * n + 2) % all.length]; const s = r.stops[(k * 13 * n) % r.stops.length]; return { lat: s.lat + 0.0001, lon: s.lon }; };
+    for (const t of planner.planAlternatives(all, pick(3), pick(7), 300)) {
+      if (t.changes === 0) continue;
+      trips++;
+      if (t.legs.some(l => l.type === 'ride' && l.metres < 1500)) short++;
+    }
+  }
+  ok(trips > 10 && short === 0, `no ride under 1.5 km in a trip with changes (${trips} trips checked)`);
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);
