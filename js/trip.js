@@ -94,7 +94,7 @@ async function loadNetworks() {
   const loaded = await Promise.allSettled(files.map(f => fetchJson(f.fileName)));
   trip.networks = files.map((f, i) => {
     const buses = loaded[i].status === 'fulfilled' ? busesOf(loaded[i].value) : [];
-    return { label: f.label, buses: buses.filter(b => b.flag || b.hasStops) };
+    return { label: f.label, file: f.fileName, failed: loaded[i].status !== 'fulfilled', buses: buses.filter(b => b.flag || b.hasStops) };
   });
 }
 
@@ -107,7 +107,7 @@ function fillNetworkList() {
   };
   const count = trip.networks.reduce((s, n) => s + n.buses.length, 0);
   add('all', `All networks with stops (${count} routes)`, !count);
-  trip.networks.forEach((n, i) => add(String(i), n.buses.length ? `${n.label} (${n.buses.length} routes)` : `${n.label} (no stops marked yet)`, !n.buses.length));
+  trip.networks.forEach((n, i) => add(String(i), n.buses.length ? `${n.label} (${n.buses.length} routes)` : n.failed ? `${n.label} (not saved for offline use)` : `${n.label} (no stops marked yet)`, !n.buses.length));
   ui.network.value = 'all';
 }
 
@@ -516,10 +516,7 @@ async function showNetwork() {
 
 function initMap() {
   map = L.map('map').setView(KK_CENTRE, 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(map);
+  window.addBasemap(map);
   map.getContainer().classList.toggle('few-arrows', map.getZoom() < 13);
   map.on('zoomend', () => map.getContainer().classList.toggle('few-arrows', map.getZoom() < 13));
   map.on('click', e => {
@@ -547,9 +544,22 @@ function wireControls() {
   ui.shortHops.addEventListener('change', () => { trip.shortHops = ui.shortHops.checked; replan(); });
   ui.network.addEventListener('change', () => {
     trip.active = ui.network.value;
+    offlineBtn?.refresh();
     clearPoints();
     showNetwork();
   });
+}
+
+// "Save for offline" for the networks currently chosen
+let offlineBtn = null;
+function offlineFiles() {
+  const pick = ui.network.value === 'all' ? trip.networks : [trip.networks[Number(ui.network.value)]];
+  return pick.filter(n => n && !n.failed && n.buses.length).map(n => n.file);
+}
+function setupOffline() {
+  if (!window.offlineSaver?.supported) return;
+  offlineBtn = window.offlineSaver.button(offlineFiles, 'these routes');
+  document.getElementById('offlineBox').replaceChildren(offlineBtn);
 }
 
 async function start() {
@@ -563,6 +573,7 @@ async function start() {
     return;
   }
   fillNetworkList();
+  setupOffline();
   if (!trip.networks.some(n => n.buses.length)) { message('No routes with marked stops are available yet.'); return; }
   await showNetwork();
 }

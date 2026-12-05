@@ -9,8 +9,7 @@
   <meta name="theme-color" content="#1b4f8a">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; }
@@ -100,6 +99,8 @@
     .trip-status { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
     .trip-status.partial { background: #fff7ed; color: #c2610a; }
     .trip-status.undef { background: #f0f2f5; color: #6b7a94; }
+    .offline-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .offline-note { font-size: 0.76rem; color: var(--muted); }
     .trip-change { font-size: 0.76rem; color: var(--muted); font-style: italic; }
     .trip-choices { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
 
@@ -125,6 +126,7 @@
         <label class="field-label" for="network">Routes to use</label>
         <select id="network"><option>Loading…</option></select>
       </div>
+      <div id="offlineBox"></div>
 
       <p class="trip-hint" id="hint">Tap the map to set the start (A), then the end (B). You can also type a stop name, or drag a pin.</p>
 
@@ -157,8 +159,9 @@
 
   <footer>Times are rough and leave out waiting. Routes are community-made and may differ from the real ones. <a href="./">Back to bus routes</a></footer>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="js/basemap.js" defer></script>
+  <script src="js/offline.js" defer></script>
   <script src="js/stops-order.js" defer></script>
   <script src="js/planner.js" defer></script>
   <script src="js/trip.js" defer></script>
