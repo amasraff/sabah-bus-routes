@@ -478,7 +478,7 @@ function buildBusCard(bus) {
       <span class="dir-dest${isList ? ' dir-dest-list' : ''}">${escHtml(destination || 'Unknown')}</span>
       ${gpx ? '<span class="link-badge link-gpx">GPX</span>' : ''}
       ${route ? '<span class="link-badge link-gmap">GMAP</span>' : ''}
-      <span class="bus-status ${cls}">${label}</span>
+      <span class="bus-status ${cls}" title="Route status: ${label}">${label}</span>
     `;
 
     if (hasRoute) {

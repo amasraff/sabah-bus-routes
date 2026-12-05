@@ -199,7 +199,7 @@ function placeName(stop) {
 function statusPill(route) {
   if (!route || route.status === 'complete') return null;
   const pill = el('span', `trip-status ${route.status}`, route.status === 'partial' ? 'Partial' : 'Undef');
-  pill.title = route.status === 'partial' ? 'This route is only partly mapped or checked.' : 'This route has not been checked yet.';
+  pill.title = route.status === 'partial' ? 'Route status: Partial. Observed at least twice, not fully confirmed.' : 'Route status: Undef. Single observation only.';
   return pill;
 }
 
@@ -419,6 +419,9 @@ function showChoice(index) {
     if (!selected) section.addEventListener('click', () => showChoice(i));
     ui.result.appendChild(section);
   });
+  if (ui.result.querySelector('.trip-status')) {
+    ui.result.appendChild(el('p', 'trip-note', 'Route status: Partial = observed at least twice, not fully confirmed. Undef = single observation only. Check with the driver.'));
+  }
   drawStops();   // after the route, so the dots sit on top of its line
 }
 
