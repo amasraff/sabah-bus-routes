@@ -14,6 +14,7 @@
   const LAYOVER_MIN = 10;      // minutes added to the rough time
   // Buses that stop anywhere along the road (no fixed stops): the route is cut into points this far apart, and the rider
   // is sent to the roadside there. They can only be joined or left at a stop of a stops-only bus (a "hub").
+  const MAX_CHANGES = 2;       // trips with more changes of bus than this are only shown when nothing simpler exists
   const FLAG_SPACING = 100;    // metres between roadside points
   const FLAG_TOL = 30;         // metres: roadside points this close to the closest one count as the same place (the road's other side)
   const HUB_RADIUS = 60;       // metres: a roadside point this close to a bus stop is that stop
@@ -118,9 +119,10 @@
     const hubs = hubsOf(routes);
     const key = (b, i, f) => `${b}:${i}:${f}`;
 
-    function relax(k, cost, prev, info) {
+    // used: the buses already taken on the way here, so a trip never gets back on a bus it left
+    function relax(k, cost, prev, info, used) {
       const old = nodes.get(k);
-      if (!old || cost < old.cost - 1e-9) { nodes.set(k, { cost, prev, info }); push(cost, k); }
+      if (!old || cost < old.cost - 1e-9) { nodes.set(k, { cost, prev, info, used }); push(cost, k); }
     }
     function push(cost, k) {
       heap.push([cost, k]);
@@ -159,7 +161,7 @@
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
       const d = metres(from, s);
-      if (!ban.has(b) && canWalk(d, nearA[b], b)) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d });
+      if (!ban.has(b) && canWalk(d, nearA[b], b)) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d }, [b]);
     }));
 
     let best = null;
@@ -175,7 +177,7 @@
 
       // Ride to the next stop
       const j = i + 1 < n ? i + 1 : (r.loop ? 0 : -1);
-      if (j >= 0) relax(key(b, j, 0), node.cost + rideMetres(r, i, j) + (j < i ? LAYOVER_COST : 0), k, { type: 'ride', b, i, j });
+      if (j >= 0) relax(key(b, j, 0), node.cost + rideMetres(r, i, j) + (j < i ? LAYOVER_COST : 0), k, { type: 'ride', b, i, j }, node.used);
 
       if (f === 0) {
         // Get off here and walk to B
@@ -189,19 +191,19 @@
         if (!noChange) {
           if (!r.flag) {
             routes.forEach((r2, b2) => {
-              if (b2 === b || ban.has(b2) || r2.flag) return;
+              if (b2 === b || ban.has(b2) || r2.flag || node.used.includes(b2)) return;
               r2.stops.forEach((s2, i2) => {
                 const d = metres(r.stops[i], s2);
-                if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d });
+                if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d }, [...node.used, b2]);
               });
             });
           }
           const hub = hubs.hubAt[b][i];
           if (hub >= 0) {
             for (const m of hubs.members[hub]) {
-              if (m.b === b || ban.has(m.b) || (!r.flag && !routes[m.b].flag)) continue;
+              if (m.b === b || ban.has(m.b) || node.used.includes(m.b) || (!r.flag && !routes[m.b].flag)) continue;
               const d = metres(r.stops[i], routes[m.b].stops[m.i]);
-              relax(key(m.b, m.i, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2: m.b, i2: m.i, walk: d });
+              relax(key(m.b, m.i, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2: m.b, i2: m.i, walk: d }, [...node.used, m.b]);
             }
           }
         }
@@ -280,7 +282,10 @@
     // Fewest changes of bus first; among those, trips that stay on the way come before trips that go back round the loop
     // (past its end); then the cheapest
     const backRound = t => t.legs.some(l => l.passesTerminal) ? 1 : 0;
-    return [...found.values()].sort((a, b) => a.changes - b.changes || backRound(a) - backRound(b) || a.cost - b.cost).slice(0, max);
+    // More than 2 changes is only offered when there is nothing simpler
+    let list = [...found.values()];
+    if (list.some(t => t.changes <= MAX_CHANGES)) list = list.filter(t => t.changes <= MAX_CHANGES);
+    return list.sort((a, b) => a.changes - b.changes || backRound(a) - backRound(b) || a.cost - b.cost).slice(0, max);
   }
 
   const api = { prepare, plan, planAlternatives, routeSlice, metres };

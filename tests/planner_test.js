@@ -193,5 +193,34 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   ok(bad === 0, `every change to or from a KK Local bus is at a stops-only bus stop (${changes} checked)`);
 }
 
+
+// A trip never gets back on a bus it has already left, and uses no bus twice
+{
+  const all = [...routes];
+  let trips = 0, repeats = 0;
+  for (let k = 0; k < 60; k++) {
+    const pick = n => { const r = all[(k * n + 1) % all.length]; const s = r.stops[(k * 17 * n) % r.stops.length]; return { lat: s.lat + 0.0001, lon: s.lon }; };
+    for (const t of planner.planAlternatives(all, pick(3), pick(5), 300)) {
+      trips++;
+      const buses = t.legs.filter(l => l.type === 'ride').map(l => l.label);
+      if (new Set(buses).size !== buses.length) repeats++;
+    }
+  }
+  ok(trips > 30 && repeats === 0, `no trip uses the same bus twice (${trips} trips checked)`);
+}
+
+
+// Trips with more than 2 changes are left out when something simpler exists
+{
+  const all = routes.flatMap(r => r.stops);
+  let mixedUp = 0;
+  for (let k = 0; k < 40; k++) {
+    const a = all[(k * 31) % all.length], b = all[(k * 57 + 11) % all.length];
+    const alts = planner.planAlternatives(routes, a, b, 300);
+    if (alts.some(t => t.changes <= 2) && alts.some(t => t.changes > 2)) mixedUp++;
+  }
+  ok(mixedUp === 0, 'trips with 3+ changes are hidden when 0-2 change trips exist');
+}
+
 console.log('failures', fail);
 process.exit(fail ? 1 : 0);
