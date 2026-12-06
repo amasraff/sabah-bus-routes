@@ -9,8 +9,25 @@
   const MAP = NS + 'map';
   const supported = 'serviceWorker' in navigator && 'caches' in window;
 
-  // Inside the Android app the 'Get the Android app' link is pointless
-  if (/SabahBusRoutesApp/.test(navigator.userAgent)) document.getElementById('androidLink')?.remove();
+  // Inside the Android app: no 'Get the Android app' link, and a small menu button in the header (reload, Stable/Beta, reset)
+  if (/SabahBusRoutesApp/.test(navigator.userAgent)) {
+    document.getElementById('androidLink')?.remove();
+    const header = document.querySelector('.site-header');
+    if (header && window.AndroidApp?.showMenu) {
+      const style = document.createElement('style');
+      style.textContent = '.app-menu-btn{flex:none;margin-left:auto;background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}'
+        + '.site-header .qr-btn + .app-menu-btn{margin-left:0}';
+      document.head.appendChild(style);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'app-menu-btn';
+      btn.textContent = '\u22EE';
+      btn.setAttribute('aria-label', 'App menu');
+      btn.addEventListener('click', () => window.AndroidApp.showMenu());
+      const qr = document.getElementById('qrBtn');
+      if (qr && qr.parentNode === header) qr.after(btn); else header.appendChild(btn);
+    }
+  }
 
   if (supported) navigator.serviceWorker.register('sw.js').catch(err => console.warn('[sabah-bus] service worker failed:', err));
 
