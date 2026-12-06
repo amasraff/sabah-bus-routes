@@ -14,8 +14,6 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -46,11 +44,6 @@ public class MainActivity extends Activity {
     private static final String STABLE_URL = "https://" + SITE_HOST + SITE_PATH;
     private static final String BETA_URL = STABLE_URL + "beta/";
 
-    private static final int MENU_RELOAD = 1;
-    private static final int MENU_CHANNEL = 2;
-    private static final int MENU_RESET = 3;
-    private static final int MENU_ABOUT = 4;
-
     private static final int REQ_LOCATION = 1;
     private static final int REQ_STORAGE = 2;
 
@@ -70,7 +63,6 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         setContentView(webView);
-        setTitle(getString(R.string.app_name));
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -134,39 +126,24 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- menu
 
-    @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(0, MENU_RELOAD, 1, "Reload");
-        menu.add(0, MENU_CHANNEL, 2, "");
-        menu.add(0, MENU_RESET, 3, "Reset saved data");
-        menu.add(0, MENU_ABOUT, 4, "About");
-        return true;
-    }
-
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        menu.findItem(MENU_CHANNEL).setTitle(isBeta() ? "Switch to Stable (current: Beta)" : "Switch to Beta (current: Stable)");
-        return true;
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case MENU_RELOAD:
-                webView.loadUrl(siteUrl());
-                return true;
-            case MENU_CHANNEL:
-                switchChannel();
-                return true;
-            case MENU_RESET:
-                confirmReset();
-                return true;
-            case MENU_ABOUT:
-                showAbout();
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
-        }
+    /** The website shows a small menu button in its header (inside this app only) that calls this. */
+    private void showMenu() {
+        final String[] items = {
+                "Reload",
+                isBeta() ? "Switch to Stable (now: Beta)" : "Switch to Beta (now: Stable)",
+                "Reset saved data",
+                "About"
+        };
+        new AlertDialog.Builder(this)
+                .setItems(items, (d, which) -> {
+                    switch (which) {
+                        case 0: webView.loadUrl(siteUrl()); break;
+                        case 1: switchChannel(); break;
+                        case 2: confirmReset(); break;
+                        default: showAbout();
+                    }
+                })
+                .show();
     }
 
     private void switchChannel() {
@@ -229,7 +206,8 @@ public class MainActivity extends Activity {
         String html = "<html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head>"
                 + "<body style='font-family:sans-serif;padding:24px;color:#222'>"
                 + "<h2>" + title + "</h2><p>" + detail + "</p>"
-                + "<p><a href='" + siteUrl() + "'>Try again</a></p></body></html>";
+                + "<p><a href='" + siteUrl() + "'>Try again</a></p>"
+                + "<p><a href='app-menu://open'>Menu (reset saved data, switch version)</a></p></body></html>";
         view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
     }
 
@@ -238,6 +216,10 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
             if (isSite(uri)) return false;
+            if ("app-menu".equals(uri.getScheme())) {
+                showMenu();
+                return true;
+            }
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (Exception e) {
@@ -366,6 +348,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean available() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void showMenu() {
+            runOnUiThread(MainActivity.this::showMenu);
         }
 
         @JavascriptInterface

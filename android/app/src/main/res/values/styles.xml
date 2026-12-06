@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.DarkActionBar">
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">#1B4F8A</item>
-        <item name="android:colorPrimaryDark">#123A68</item>
+        <item name="android:colorPrimaryDark">#1B4F8A</item>
+        <item name="android:statusBarColor">#1B4F8A</item>
     </style>
     <color name="ic_background">#1B4F8A</color>
 </resources>
