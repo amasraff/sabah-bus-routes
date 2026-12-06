@@ -7,6 +7,9 @@ import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.app.PendingIntent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -28,9 +31,16 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
  * The whole app: a full-screen WebView that shows the Sabah Bus Routes website.
@@ -43,6 +53,10 @@ public class MainActivity extends Activity {
     private static final String SITE_PATH = "/sabah-bus-routes/";
     private static final String STABLE_URL = "https://" + SITE_HOST + SITE_PATH;
     private static final String BETA_URL = STABLE_URL + "beta/";
+
+    private static final String RELEASE_API = "https://api.github.com/repos/amasraff/sabah-bus-routes/releases/latest";
+    private static final String ACTION_INSTALL_STATUS = "io.github.amasraff.sabahbusroutes.INSTALL_STATUS";
+    private static final long DAY_MS = 24L * 60 * 60 * 1000;
 
     private static final int REQ_LOCATION = 1;
     private static final int REQ_STORAGE = 2;
@@ -84,7 +98,21 @@ public class MainActivity extends Activity {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl(siteUrl());
+            handleInstallStatus(getIntent());
         }
+
+        // Once a day, quietly look for a newer app version
+        long now = System.currentTimeMillis();
+        if (now - prefs.getLong("lastUpdateCheck", 0) > DAY_MS) {
+            prefs.edit().putLong("lastUpdateCheck", now).apply();
+            checkForUpdate(false);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleInstallStatus(intent);
     }
 
     @Override
@@ -132,6 +160,7 @@ public class MainActivity extends Activity {
                 "Reload",
                 isBeta() ? "Switch to Stable (now: Beta)" : "Switch to Beta (now: Stable)",
                 "Reset saved data",
+                "Check for app update",
                 "About"
         };
         new AlertDialog.Builder(this)
@@ -140,6 +169,7 @@ public class MainActivity extends Activity {
                         case 0: webView.loadUrl(siteUrl()); break;
                         case 1: switchChannel(); break;
                         case 2: confirmReset(); break;
+                        case 3: checkForUpdate(true); break;
                         default: showAbout();
                     }
                 })
@@ -190,6 +220,124 @@ public class MainActivity extends Activity {
                         + "\n\nThis app shows " + siteUrl() + ". Routes are community-made and may differ from the real ones.")
                 .setPositiveButton("OK", null)
                 .show();
+    }
+
+    // ---------------------------------------------------------------- app updates
+
+    private long installedVersionCode() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void toast(final String text) {
+        runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show());
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        return out.toString("UTF-8");
+    }
+
+    /** Looks at the newest release on GitHub. The release number is the app's version code. */
+    private void checkForUpdate(final boolean manual) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(RELEASE_API).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(15000);
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                if (c.getResponseCode() != 200) throw new Exception("GitHub answered " + c.getResponseCode());
+                JSONObject release = new JSONObject(readAll(c.getInputStream()));
+                final String tag = release.getString("tag_name");
+                final long latest = Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
+                String apkUrl = null;
+                JSONArray assets = release.getJSONArray("assets");
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    if (a.getString("name").endsWith(".apk")) apkUrl = a.getString("browser_download_url");
+                }
+                if (apkUrl == null) throw new Exception("the release has no app file");
+                final String url = apkUrl;
+
+                if (latest > installedVersionCode()) {
+                    if (!manual && prefs.getLong("skippedUpdate", 0) == latest) return;
+                    runOnUiThread(() -> askToUpdate(tag, latest, url));
+                } else if (manual) {
+                    toast("You have the newest version");
+                }
+            } catch (Exception e) {
+                if (manual) toast("Could not check for updates: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    private void askToUpdate(String tag, final long latest, final String url) {
+        new AlertDialog.Builder(this)
+                .setTitle("New app version")
+                .setMessage("Version " + tag.replace("app-v", "") + " is available. It downloads in the app, then Android asks you to tap Install.")
+                .setNegativeButton("Later", (d, w) -> prefs.edit().putLong("skippedUpdate", latest).apply())
+                .setPositiveButton("Update", (d, w) -> downloadAndInstall(url))
+                .show();
+    }
+
+    private void downloadAndInstall(final String url) {
+        toast("Downloading the update…");
+        new Thread(() -> {
+            PackageInstaller installer = getPackageManager().getPackageInstaller();
+            PackageInstaller.Session session = null;
+            try {
+                PackageInstaller.SessionParams params =
+                        new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                params.setAppPackageName(getPackageName());
+                int id = installer.createSession(params);
+                session = installer.openSession(id);
+
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                if (c.getResponseCode() != 200) throw new Exception("download failed (" + c.getResponseCode() + ")");
+                try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("update.apk", 0, -1)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    session.fsync(out);
+                }
+
+                Intent back = new Intent(this, MainActivity.class)
+                        .setAction(ACTION_INSTALL_STATUS)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                session.commit(PendingIntent.getActivity(this, id, back, flags).getIntentSender());
+            } catch (Exception e) {
+                if (session != null) session.abandon();
+                toast("Update failed: " + e.getMessage());
+            } finally {
+                if (session != null) session.close();
+            }
+        }).start();
+    }
+
+    /** Android reports back here: first "needs the user's tap", then success or a problem. */
+    @SuppressWarnings("deprecation")
+    private void handleInstallStatus(Intent intent) {
+        if (intent == null || !ACTION_INSTALL_STATUS.equals(intent.getAction())) return;
+        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirm != null) startActivity(confirm);
+        } else if (status != PackageInstaller.STATUS_SUCCESS) {
+            String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+            String hint = message != null && message.contains("INCOMPATIBLE")
+                    ? " The installed app was signed with a different key: uninstall it, then install the new one." : "";
+            toast("Update not installed: " + message + hint);
+        }
     }
 
     // ---------------------------------------------------------------- web view
