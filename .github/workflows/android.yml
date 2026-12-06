@@ -1,0 +1,89 @@
+name: Build Android app
+
+# Builds the Android app (android/ folder) and, when the signing key is set up, publishes it on the Releases page.
+# Run it by hand: Actions > Build Android app > Run workflow.
+#
+# Signing key (one time): add two repository secrets (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    the keystore file, as base64 text
+#   ANDROID_KEYSTORE_PASSWORD  its password
+# Without them the build is signed with a throw-away key: it is kept as a test file only and is NOT published,
+# because a phone can't update an app that was signed with a different key.
+# Keep a backup of the keystore: if it is lost, everyone has to uninstall and reinstall the app.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['app-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Install Android SDK parts
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Prepare signing key
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sabahbus.p12"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/sabahbus.p12" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing key set up: building a test APK only (not published)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: sabahbus
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Name the file
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release.apk out/sabah-bus-routes.apk
+          ls -l out
+
+      - name: Keep the APK as a download from this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: sabah-bus-routes-apk
+          path: out/sabah-bus-routes.apk
+
+      - name: Publish on the Releases page
+        if: steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="app-v1.0.${{ github.run_number }}"
+          gh release create "$TAG" out/sabah-bus-routes.apk \
+            --title "Android app 1.0.${{ github.run_number }}" \
+            --notes "Install by downloading sabah-bus-routes.apk on your phone and opening it. Android asks once to allow installs from your browser or Files app. The app shows the live website, so routes update by themselves; a new APK is only needed when the app itself changes."
