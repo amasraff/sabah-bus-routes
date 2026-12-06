@@ -865,7 +865,7 @@ async function loadRegion(fileName, label, btn) {
     console.error('[sabah-bus] loadRegion failed:', err);
     state.activeRegionFile = null;   // so tapping the same region again tries again
     showError(navigator.onLine === false
-      ? `"${label}" is not saved on this phone, and there is no internet. Connect and tap "Save for offline" on this region while you have signal.`
+      ? `"${label}" is not saved on this phone, and there is no internet. Connect and tap "Save for offline" on this network while you have signal.`
       : `Could not load "${label}". ${err.message}`);
   }
 }
