@@ -9,6 +9,9 @@
   const MAP = NS + 'map';
   const supported = 'serviceWorker' in navigator && 'caches' in window;
 
+  // Inside the Android app the 'Get the Android app' link is pointless
+  if (/SabahBusRoutesApp/.test(navigator.userAgent)) document.getElementById('androidLink')?.remove();
+
   if (supported) navigator.serviceWorker.register('sw.js').catch(err => console.warn('[sabah-bus] service worker failed:', err));
 
   const gpxPath = p => { const t = (p || '').trim(); return /^Data\/gpx\/(?!.*\.\.).+\.gpx$/i.test(t) ? t : null; };
