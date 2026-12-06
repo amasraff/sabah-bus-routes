@@ -83,9 +83,24 @@ async function downloadGpxPack(regionName, paths) {
   files.push({ name: 'README.txt', data: enc.encode(GPX_PACK_NOTE) });
 
   const slug = String(regionName).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'routes';
+  const blob = makeZip(files);
+  const fileName = slug + '_gpx.zip';
+
+  // Inside the Android app a blob link can't be downloaded; the app saves the file for us
+  if (window.AndroidApp && typeof window.AndroidApp.saveFile === 'function') {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    window.AndroidApp.saveFile(fileName, 'application/zip', String(dataUrl).split(',')[1]);
+    return;
+  }
+
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(makeZip(files));
-  a.download = slug + '_gpx.zip';
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
   document.body.appendChild(a);
   a.click();
   a.remove();

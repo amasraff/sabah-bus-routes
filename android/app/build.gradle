@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// No libraries on purpose: the app is one screen that shows the website, so there is almost nothing to keep updated.
+android {
+    namespace 'io.github.amasraff.sabahbusroutes'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.amasraff.sabahbusroutes'
+        minSdk 24          // Android 7.0
+        targetSdk 34
+        // The workflow passes the run number so every build can replace the one before it
+        versionCode (System.getenv('VERSION_CODE') ?: '1') as int
+        versionName System.getenv('VERSION_NAME') ?: '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            // Real key (from repository secrets) when the workflow provides one
+            if (System.getenv('KEYSTORE_FILE')) {
+                storeFile file(System.getenv('KEYSTORE_FILE'))
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'sabahbus'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Without the real key the build is signed with a throw-away debug key (test builds only)
+            signingConfig System.getenv('KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
