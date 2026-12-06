@@ -160,7 +160,7 @@
     .qr-btn:hover { background: rgba(255,255,255,.15); }
     .qr-btn:focus-visible { outline: 2px solid #fde68a; outline-offset: 1px; }
 
-    #qrDialog {
+    #qrDialog, #supportDialog {
       margin: auto;
       width: min(340px, calc(100vw - 32px));
       max-height: 90vh;
@@ -173,11 +173,11 @@
       box-shadow: 0 10px 30px rgba(0,0,0,.25);
     }
 
-    #qrDialog::backdrop { background: rgba(10,20,40,.5); }
+    #qrDialog::backdrop, #supportDialog::backdrop { background: rgba(10,20,40,.5); }
 
-    #qrTitle { font-size: 0.9rem; font-weight: 600; }
+    #qrTitle, #supportTitle { font-size: 0.9rem; font-weight: 600; }
 
-    #qrCloseBtn {
+    #qrCloseBtn, #supportCloseBtn {
       width: 36px;
       height: 36px;
       border: 0;
@@ -190,6 +190,7 @@
     .qr-body { padding: 14px 16px; text-align: center; font-size: 0.86rem; }
     /* the code keeps its white background so phones can read it */
     .qr-body img { display: block; margin: 0 auto 8px; width: min(240px, 100%, 45dvh); height: auto; aspect-ratio: 1; background: #fff; }
+    .support-note { margin: 8px 0 0; font-size: 0.78rem; color: var(--muted); text-align: left; }
     .qr-address { margin-top: 4px; font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
 
     button.map-action { border: 0; font-family: inherit; cursor: pointer; }
@@ -729,7 +730,7 @@
       .site-header > div:not(.search-box) { flex: 1; min-width: 0; }   /* title wraps, not the button */
 
       /* bottom sheet, like the route map */
-      #qrDialog {
+      #qrDialog, #supportDialog {
         margin: auto 0 0;
         width: 100%;
         max-width: 100%;
@@ -866,8 +867,7 @@
       <p>This project was built with heavy help from AI, including its code and data structure. AI-assisted work may contain mistakes.</p>
     </details>
     <div class="footer-links">
-      <!-- Donation: set href to your donation link, then remove "hidden" -->
-      <a id="supportLink" href="" target="_blank" rel="noopener noreferrer" hidden>Support this project ↗</a>
+      <a id="supportLink" href="#support" role="button" aria-haspopup="dialog">Support this project</a>
       <a href="https://github.com/amasraff/sabah-bus-routes/issues/new/choose" target="_blank" rel="noopener">Contribute a route ↗</a>
       <a href="https://github.com/amasraff/sabah-bus-routes" target="_blank" rel="noopener">View on GitHub ↗</a>
       <a id="androidLink" href="https://github.com/amasraff/sabah-bus-routes/releases/latest" target="_blank" rel="noopener" title="Android app: download the .apk from the latest release, then open it">Get the Android app ↗</a>
@@ -889,6 +889,18 @@
     <div class="map-actions">
       <a class="map-action" href="assets/site-qr.png" download="sabah-bus-routes-qr.png">Download QR</a>
       <button type="button" id="installBtn" class="map-action" hidden>Add to Home Screen</button>
+    </div>
+  </dialog>
+
+  <dialog id="supportDialog" aria-labelledby="supportTitle">
+    <div class="map-header">
+      <span id="supportTitle">Support this project</span>
+      <button type="button" id="supportCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="qr-body">
+      <img src="assets/donate-qr.png" width="240" height="240" alt="QR code for a voluntary donation, to scan with a banking app" loading="lazy">
+      <p>Scan with your banking app</p>
+      <p class="support-note">Optional. This guide is free to use, and a donation unlocks nothing extra. It supports the effort of keeping local bus routes easy to find, and does not pay bus drivers or operators. Your banking app shows who you are paying before you confirm.</p>
     </div>
   </dialog>
 

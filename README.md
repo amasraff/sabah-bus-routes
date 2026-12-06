@@ -37,16 +37,12 @@ The site relies on outside services, which receive technical information such as
 
 Links to Google Maps and GitHub take you to those services. Their own privacy policies apply. Anything you submit through GitHub issues or pull requests is public.
 
-<!-- Add with the donation link:
-Donations are handled by an outside service. Its own privacy policy applies.
--->
+Donations are optional and are made through your own banking app by scanning a QR code. The site does not process payments or collect any payment details; your bank's own privacy policy applies.
 
-<!-- Donation section: replace DONATION_LINK, then remove these comment lines.
 # Support
 This guide, including its GPX files, is free to use. If you find the idea helpful, you can optionally support the project and its effort to make local bus routes easier to find. Donations do not pay bus drivers or operators.
 
-[Support this project](DONATION_LINK)
--->
+Open the site and tap **Support this project** in the footer to see the donation QR code.
 
 # FAQ
 

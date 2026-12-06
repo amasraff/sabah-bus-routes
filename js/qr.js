@@ -12,3 +12,17 @@
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
   });
 })();
+
+// "Support this project" popup (voluntary donation QR)
+(() => {
+  const dialog = document.getElementById('supportDialog');
+  const link = document.getElementById('supportLink');
+  if (!dialog || !link) return;
+  link.addEventListener('click', e => { e.preventDefault(); dialog.showModal(); });
+  document.getElementById('supportCloseBtn').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
+  });
+})();
