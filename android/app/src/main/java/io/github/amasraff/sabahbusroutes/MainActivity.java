@@ -17,6 +17,11 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.graphics.Color;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -29,6 +34,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -76,7 +86,11 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("app", MODE_PRIVATE);
 
         webView = new WebView(this);
-        setContentView(webView);
+        FrameLayout root = new FrameLayout(this);
+        root.addView(webView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        buildPanel();
+        root.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -123,7 +137,9 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
+        if (panel.getVisibility() == View.VISIBLE) {
+            if (aboutOpen) showMenu(); else closePanel();
+        } else if (webView.canGoBack()) {
             webView.goBack();
         } else {
             super.onBackPressed();
@@ -152,28 +168,154 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------------------------------------------------------------- menu
+    // ---------------------------------------------------------------- menu and About screens
+
+    private static final int BLUE = 0xFF1B4F8A;
+    private static final String REPO_URL = "https://github.com/amasraff/sabah-bus-routes";
+
+    private LinearLayout panel;
+    private LinearLayout panelBody;
+    private TextView panelTitle;
+    private boolean aboutOpen;
+    private TextView aboutStatus;
+    private Button aboutUpdateBtn;
+    private String updateStatus = "Not checked yet.";
+    private String updateTag;
+    private String updateUrl;
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private TextView label(String text, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        return t;
+    }
+
+    /** The full-screen panel that sits on top of the website: a blue bar with a back arrow, then a scrolling body. */
+    private void buildPanel() {
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(Color.WHITE);
+        panel.setClickable(true);   // taps must not reach the page underneath
+        panel.setVisibility(View.GONE);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(BLUE);
+        TextView back = label("\u2190", 24, Color.WHITE, false);
+        back.setPadding(dp(16), dp(12), dp(16), dp(12));
+        back.setOnClickListener(v -> onBackPressed());
+        panelTitle = label("", 19, Color.WHITE, true);
+        bar.addView(back);
+        bar.addView(panelTitle);
+
+        ScrollView scroll = new ScrollView(this);
+        panelBody = new LinearLayout(this);
+        panelBody.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(panelBody, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        panel.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    private void openPanel(String title) {
+        panelTitle.setText(title);
+        panelBody.removeAllViews();
+        panel.setVisibility(View.VISIBLE);
+    }
+
+    private void closePanel() {
+        panel.setVisibility(View.GONE);
+        aboutOpen = false;
+        aboutStatus = null;
+        aboutUpdateBtn = null;
+    }
+
+    private void addRow(String title, String subtitle, final Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(20), dp(14), dp(20), dp(14));
+        TypedValue tv = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+            row.setBackgroundResource(tv.resourceId);
+        }
+        row.addView(label(title, 17, 0xFF222222, false));
+        if (subtitle != null) row.addView(label(subtitle, 13, 0xFF666666, false));
+        row.setOnClickListener(v -> action.run());
+        panelBody.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        View line = new View(this);
+        line.setBackgroundColor(0xFFE3E3E3);
+        panelBody.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+    }
+
+    private void addText(TextView t) {
+        t.setPadding(dp(20), dp(8), dp(20), dp(8));
+        panelBody.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private Button addButton(String text, View.OnClickListener click) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(20), dp(8), dp(20), dp(0));
+        panelBody.addView(b, lp);
+        return b;
+    }
 
     /** The website shows a small menu button in its header (inside this app only) that calls this. */
     private void showMenu() {
-        final String[] items = {
-                "Reload",
-                isBeta() ? "Switch to Stable (now: Beta)" : "Switch to Beta (now: Stable)",
-                "Reset saved data",
-                "Check for app update",
-                "About"
-        };
-        new AlertDialog.Builder(this)
-                .setItems(items, (d, which) -> {
-                    switch (which) {
-                        case 0: webView.loadUrl(siteUrl()); break;
-                        case 1: switchChannel(); break;
-                        case 2: confirmReset(); break;
-                        case 3: checkForUpdate(true); break;
-                        default: showAbout();
-                    }
-                })
-                .show();
+        aboutOpen = false;
+        aboutStatus = null;
+        aboutUpdateBtn = null;
+        openPanel("Menu");
+        addRow("Reload site", "Open the home page again", () -> {
+            closePanel();
+            webView.loadUrl(siteUrl());
+        });
+        addRow(isBeta() ? "Site version: Beta" : "Site version: Stable",
+                "Tap to switch to " + (isBeta() ? "Stable" : "Beta"), this::switchChannel);
+        addRow("Reset saved data", "Use this if the site will not load or looks wrong", this::confirmReset);
+        addRow("About and app updates",
+                "App version " + versionName() + (updateUrl != null ? "  \u2022  update available" : ""), this::showAbout);
+    }
+
+    private void showAbout() {
+        aboutOpen = true;
+        openPanel("About");
+        addText(label("Sabah Bus Routes", 24, 0xFF222222, true));
+        addText(label("App version " + versionName() + " (build " + installedVersionCode() + ")  \u2022  "
+                + (isBeta() ? "Beta" : "Stable") + " site", 14, 0xFF666666, false));
+        addText(label("A community guide to bus routes in Kota Kinabalu. This app shows the website and keeps the "
+                + "routes you save for offline use. Routes are made by volunteers and may differ from the real ones.",
+                15, 0xFF222222, false));
+        addRow("Project page on GitHub", REPO_URL, () -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)));
+            } catch (Exception e) {
+                toast("No app can open this link");
+            }
+        });
+        aboutStatus = label(updateStatus, 15, 0xFF222222, false);
+        addText(aboutStatus);
+        aboutUpdateBtn = addButton("Update now", v -> {
+            if (updateUrl != null) downloadAndInstall(updateUrl);
+        });
+        addButton("Check for updates", v -> checkForUpdate(true));
+        refreshAbout();
+    }
+
+    private void refreshAbout() {
+        if (!aboutOpen || aboutStatus == null) return;
+        aboutStatus.setText(updateStatus);
+        aboutUpdateBtn.setVisibility(updateUrl != null ? View.VISIBLE : View.GONE);
+        if (updateTag != null) aboutUpdateBtn.setText("Update to " + updateTag.replace("app-v", ""));
     }
 
     private void switchChannel() {
@@ -187,6 +329,7 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Switch", (d, w) -> {
                     prefs.edit().putString("channel", toBeta ? "beta" : "stable").apply();
+                    closePanel();
                     webView.loadUrl(siteUrl());
                 })
                 .show();
@@ -202,6 +345,7 @@ public class MainActivity extends Activity {
     }
 
     private void resetData() {
+        closePanel();
         webView.stopLoading();
         webView.clearCache(true);
         webView.clearHistory();
@@ -211,15 +355,6 @@ public class MainActivity extends Activity {
         // The site's own reset address also clears its service worker and saved copies
         webView.loadUrl(siteUrl() + "?reset-offline=1");
         Toast.makeText(this, "Saved data deleted", Toast.LENGTH_SHORT).show();
-    }
-
-    private void showAbout() {
-        new AlertDialog.Builder(this)
-                .setTitle("Sabah Bus Routes")
-                .setMessage("App version " + versionName() + "\nChannel: " + (isBeta() ? "Beta" : "Stable")
-                        + "\n\nThis app shows " + siteUrl() + ". Routes are community-made and may differ from the real ones.")
-                .setPositiveButton("OK", null)
-                .show();
     }
 
     // ---------------------------------------------------------------- app updates
@@ -247,6 +382,10 @@ public class MainActivity extends Activity {
 
     /** Looks at the newest release on GitHub. The release number is the app's version code. */
     private void checkForUpdate(final boolean manual) {
+        if (manual) {
+            updateStatus = "Checking\u2026";
+            refreshAbout();
+        }
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(RELEASE_API).openConnection();
@@ -265,15 +404,25 @@ public class MainActivity extends Activity {
                 }
                 if (apkUrl == null) throw new Exception("the release has no app file");
                 final String url = apkUrl;
+                final boolean newer = latest > installedVersionCode();
 
-                if (latest > installedVersionCode()) {
-                    if (!manual && prefs.getLong("skippedUpdate", 0) == latest) return;
-                    runOnUiThread(() -> askToUpdate(tag, latest, url));
-                } else if (manual) {
-                    toast("You have the newest version");
-                }
-            } catch (Exception e) {
-                if (manual) toast("Could not check for updates: " + e.getMessage());
+                runOnUiThread(() -> {
+                    if (newer) {
+                        updateTag = tag;
+                        updateUrl = url;
+                        updateStatus = "A new version (" + tag.replace("app-v", "") + ") is available.";
+                        if (!manual && prefs.getLong("skippedUpdate", 0) != latest) askToUpdate(tag, latest, url);
+                    } else {
+                        updateUrl = null;
+                        updateStatus = "You have the newest version.";
+                    }
+                    refreshAbout();
+                });
+            } catch (final Exception e) {
+                if (manual) runOnUiThread(() -> {
+                    updateStatus = "Could not check for updates: " + e.getMessage();
+                    refreshAbout();
+                });
             }
         }).start();
     }
