@@ -26,7 +26,31 @@
       btn.setAttribute('aria-label', 'App menu');
       btn.addEventListener('click', () => window.AndroidApp.showMenu());
       const qr = document.getElementById('qrBtn');
-      if (qr && qr.parentNode === header) qr.after(btn); else header.appendChild(btn);
+      let anchor = qr;
+      // Offline mode switch: an icon next to the QR button that shows the current mode and flips it when tapped
+      if (window.AndroidApp.setOfflineMode && window.AndroidApp.offlineMode) {
+        const off = !!window.AndroidApp.offlineMode();
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'app-offline-btn' + (off ? ' is-offline' : '');
+        sw.setAttribute('aria-pressed', off ? 'true' : 'false');
+        sw.setAttribute('aria-label', off ? 'Offline mode is on. Tap to go online' : 'Online. Tap to turn on Offline mode');
+        sw.title = off ? 'Offline mode: only saved routes and maps are used. Tap to go online.' : 'Online. Tap for Offline mode (no internet used).';
+        const stroke = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+        sw.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" ' + stroke + '>'
+          + '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.2a10 10 0 0 1 14 0"/><path d="M8.5 15.6a5 5 0 0 1 7 0"/>'
+          + '<circle cx="12" cy="19" r="1" fill="currentColor"/>' + (off ? '<path d="M3 3l18 18"/>' : '') + '</svg>';
+        sw.addEventListener('click', () => window.AndroidApp.setOfflineMode(!off));
+        style.textContent += '.app-offline-btn{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center;'
+          + 'border:1.5px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:#fff;cursor:pointer;margin-left:8px;padding:0}'
+          + '.app-offline-btn.is-offline{background:#f59e0b;border-color:#f59e0b;color:#1f2937}'
+          + '.site-header .app-offline-btn + .app-menu-btn{margin-left:0}';
+        if (qr && qr.parentNode === header) qr.after(sw); else header.appendChild(sw);
+        if (qr) sw.style.order = getComputedStyle(qr).order;
+        anchor = sw;
+      }
+      if (anchor && anchor.parentNode === header) anchor.after(btn); else header.appendChild(btn);
+      if (qr) btn.style.order = getComputedStyle(qr).order;
     }
   }
 
