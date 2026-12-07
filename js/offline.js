@@ -35,6 +35,11 @@
   const gpxPath = p => { const t = (p || '').trim(); return /^Data\/gpx\/(?!.*\.\.).+\.gpx$/i.test(t) ? t : null; };
   const mb = bytes => (bytes / 1048576 >= 10 ? Math.round(bytes / 1048576) : (bytes / 1048576).toFixed(1)) + ' MB';
 
+  // In the Android app, Offline mode makes navigator.onLine false: say so, so the person knows what to switch off
+  function needInternet() {
+    return window.AndroidApp?.offlineMode?.() ? 'Offline mode is on. Turn it off in the \u22EE menu to download.' : 'You need internet to save';
+  }
+
   async function mapSaved(file = MAP_FILE) {
     if (!(await caches.has(MAP))) return false;
     return !!(await (await caches.open(MAP)).match(file));
@@ -160,7 +165,7 @@
         await remove(list);
         return refresh();
       }
-      if (!navigator.onLine) { note.textContent = 'You need internet to save'; return; }
+      if (!navigator.onLine) { note.textContent = needInternet(); return; }
       busy = true; btn.disabled = true; btn.textContent = 'Saving…';
       try {
         await save(list, (n, total, what) => { note.textContent = what === 'map' ? 'Saving the map…' : `${n} of ${total} files`; });
@@ -211,7 +216,7 @@
         if (await caches.has(MAP)) await (await caches.open(MAP)).delete(file);
         return refresh();
       }
-      if (!navigator.onLine) { note.textContent = 'You need internet to save'; return; }
+      if (!navigator.onLine) { note.textContent = needInternet(); return; }
       busy = true; btn.disabled = true; btn.textContent = 'Saving…'; note.textContent = 'this can take a minute';
       try {
         if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
