@@ -739,6 +739,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setOfflineMode(final boolean on) {
+            runOnUiThread(() -> MainActivity.this.setOfflineMode(on));
+        }
+
+        @JavascriptInterface
         public void showMenu() {
             runOnUiThread(MainActivity.this::showMenu);
         }
