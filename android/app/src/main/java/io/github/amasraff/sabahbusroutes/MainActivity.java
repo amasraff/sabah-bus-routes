@@ -11,6 +11,9 @@ import android.app.PendingIntent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,6 +28,7 @@ import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.ServiceWorkerController;
 import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -108,16 +112,21 @@ public class MainActivity extends Activity {
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, length) ->
                 downloadFromUrl(url, contentDisposition, mimeType));
 
+        offlineMode = prefs.getBoolean("offline", false);
+        applyNetworkMode();
+
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
-            webView.loadUrl(siteUrl());
+            loadFresh();
+            if (offlineMode) toast("Offline mode is on: only saved routes and maps are used");
+            else if (!isOnline()) toast("No internet: showing the saved copy");
             handleInstallStatus(getIntent());
         }
 
         // Once a day, quietly look for a newer app version
         long now = System.currentTimeMillis();
-        if (now - prefs.getLong("lastUpdateCheck", 0) > DAY_MS) {
+        if (!offlineMode && now - prefs.getLong("lastUpdateCheck", 0) > DAY_MS) {
             prefs.edit().putLong("lastUpdateCheck", now).apply();
             checkForUpdate(false);
         }
@@ -158,6 +167,51 @@ public class MainActivity extends Activity {
 
     private String siteUrl() {
         return isBeta() ? BETA_URL : STABLE_URL;
+    }
+
+    // ---------------------------------------------------------------- offline mode
+
+    private boolean offlineMode;
+
+    private boolean isOnline() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities c = n == null ? null : cm.getNetworkCapabilities(n);
+            return c != null && c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) {
+            return true;   // can't tell: assume yes and let the real request fail if it must
+        }
+    }
+
+    /** Offline mode: nothing is fetched from the internet by the page or by its service worker; only saved copies are used. */
+    private void applyNetworkMode() {
+        webView.getSettings().setBlockNetworkLoads(offlineMode);
+        ServiceWorkerController.getInstance().getServiceWorkerWebSettings().setBlockNetworkLoads(offlineMode);
+        webView.setNetworkAvailable(!offlineMode && isOnline());   // the page's navigator.onLine follows this
+    }
+
+    private void setCacheMode(int mode) {
+        webView.getSettings().setCacheMode(mode);
+        ServiceWorkerController.getInstance().getServiceWorkerWebSettings().setCacheMode(mode);
+    }
+
+    /** Loads the site; with internet (and Offline mode off) it ignores the phone's old cached copies so changes show up. */
+    private void loadFresh() {
+        if (!offlineMode && isOnline()) {
+            webView.clearCache(false);   // the browser cache only; the routes and maps you saved are not touched
+            setCacheMode(WebSettings.LOAD_NO_CACHE);
+        }
+        webView.loadUrl(siteUrl());
+    }
+
+    private void setOfflineMode(boolean on) {
+        offlineMode = on;
+        prefs.edit().putBoolean("offline", on).apply();
+        applyNetworkMode();
+        closePanel();
+        toast(on ? "Offline mode on: only saved routes and maps are used" : "Offline mode off: refreshing the site");
+        loadFresh();
     }
 
     private String versionName() {
@@ -277,8 +331,12 @@ public class MainActivity extends Activity {
         openPanel("Menu");
         addRow("Reload site", "Open the home page again", () -> {
             closePanel();
-            webView.loadUrl(siteUrl());
+            loadFresh();
         });
+        addRow(offlineMode ? "Offline mode: On" : "Offline mode: Off",
+                offlineMode ? "No internet is used. Tap to turn off."
+                        : "Tap to turn on: use only what is saved on this phone",
+                () -> setOfflineMode(!offlineMode));
         addRow(isBeta() ? "Site version: Beta" : "Site version: Stable",
                 "Tap to switch to " + (isBeta() ? "Stable" : "Beta"), this::switchChannel);
         addRow("Reset saved data", "Use this if the site will not load or looks wrong", this::confirmReset);
@@ -319,6 +377,7 @@ public class MainActivity extends Activity {
     }
 
     private void switchChannel() {
+        if (offlineMode) { toast("Turn off Offline mode first: the other version has to be loaded from the internet"); return; }
         final boolean toBeta = !isBeta();
         String msg = toBeta
                 ? "Beta is the version being worked on. It may have bugs, and may not exist at the moment. Each version keeps its own saved data."
@@ -330,12 +389,13 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Switch", (d, w) -> {
                     prefs.edit().putString("channel", toBeta ? "beta" : "stable").apply();
                     closePanel();
-                    webView.loadUrl(siteUrl());
+                    loadFresh();
                 })
                 .show();
     }
 
     private void confirmReset() {
+        if (offlineMode) { toast("Turn off Offline mode first: the site has to be loaded again after a reset"); return; }
         new AlertDialog.Builder(this)
                 .setTitle("Reset saved data?")
                 .setMessage("This deletes the routes and maps saved on this phone for offline use, then reloads the site. You can save them again when you have internet.")
@@ -382,6 +442,13 @@ public class MainActivity extends Activity {
 
     /** Looks at the newest release on GitHub. The release number is the app's version code. */
     private void checkForUpdate(final boolean manual) {
+        if (offlineMode) {
+            if (manual) {
+                updateStatus = "Offline mode is on. Turn it off in the menu to check for updates.";
+                refreshAbout();
+            }
+            return;
+        }
         if (manual) {
             updateStatus = "Checking\u2026";
             refreshAbout();
@@ -437,6 +504,7 @@ public class MainActivity extends Activity {
     }
 
     private void downloadAndInstall(final String url) {
+        if (offlineMode) { toast("Offline mode is on. Turn it off to download the update."); return; }
         toast("Downloading the update…");
         new Thread(() -> {
             PackageInstaller installer = getPackageManager().getPackageInstaller();
@@ -517,6 +585,16 @@ public class MainActivity extends Activity {
                 showMenu();
                 return true;
             }
+            String scheme = uri.getScheme();
+            boolean web = "http".equals(scheme) || "https".equals(scheme);
+            if (web && offlineMode) {
+                toast("Offline mode is on. Turn it off in the menu to open this link.");
+                return true;
+            }
+            if (web && !isOnline()) {
+                toast("No internet connection. This link needs internet.");
+                return true;
+            }
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             } catch (Exception e) {
@@ -526,10 +604,17 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageFinished(WebView view, String url) {
+            setCacheMode(WebSettings.LOAD_DEFAULT);   // the one-off fresh load is done
+        }
+
+        @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame() && isSite(request.getUrl())) {
-                showProblem(view, "No connection",
-                        "The site is not saved on this phone yet. Open the app once with internet, then use "
+                showProblem(view, offlineMode ? "Offline mode is on" : "No connection",
+                        offlineMode
+                                ? "This page is not saved on this phone. Turn off Offline mode in the menu and open it with internet."
+                                : "The site is not saved on this phone yet. Open the app once with internet, then use "
                                 + "\"Save for offline\" on the routes you need.");
             }
         }
@@ -594,6 +679,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "This download is not supported", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (offlineMode) { toast("Offline mode is on. Turn it off in the menu to download this."); return; }
         withStorageAccess(() -> {
             try {
                 String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
@@ -645,6 +731,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean available() {
             return true;
+        }
+
+        @JavascriptInterface
+        public boolean offlineMode() {
+            return offlineMode;
         }
 
         @JavascriptInterface
