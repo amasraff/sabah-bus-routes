@@ -3,7 +3,8 @@
 // Save regions for offline use. The pages and code are saved by sw.js on the first visit;
 // this saves a region's data (its JSON and GPX files) and the offline map file when the person taps the button.
 (() => {
-  const MAP_FILE = 'assets/kk.pmtiles';
+  const MAP_FILE = 'assets/kk.pmtiles';           // small map of the KK area, saved with the first region
+  const SABAH_FILE = 'assets/sabah.pmtiles';       // whole state, saved only when the person asks
   const NS = new URL('./', location.href).pathname;     // same value sw.js uses
   const REGION = NS + 'region:';
   const MAP = NS + 'map';
@@ -34,17 +35,17 @@
   const gpxPath = p => { const t = (p || '').trim(); return /^Data\/gpx\/(?!.*\.\.).+\.gpx$/i.test(t) ? t : null; };
   const mb = bytes => (bytes / 1048576 >= 10 ? Math.round(bytes / 1048576) : (bytes / 1048576).toFixed(1)) + ' MB';
 
-  async function mapSaved() {
+  async function mapSaved(file = MAP_FILE) {
     if (!(await caches.has(MAP))) return false;
-    return (await (await caches.open(MAP)).keys()).length > 0;
+    return !!(await (await caches.open(MAP)).match(file));
   }
 
   async function isSaved(file) { return supported && caches.has(REGION + file); }
 
-  async function mapAvailable() {
+  async function mapAvailable(file = MAP_FILE) {
     const ctrl = new AbortController();
     try {
-      const res = await fetch(MAP_FILE, { headers: { Range: 'bytes=0-0' }, signal: ctrl.signal });
+      const res = await fetch(file, { headers: { Range: 'bytes=0-0' }, signal: ctrl.signal });
       return res.status === 200 || res.status === 206;
     } catch (err) { return false; } finally { ctrl.abort(); }
   }
@@ -120,7 +121,7 @@
   async function remove(files) {
     for (const f of files) await caches.delete(REGION + f);
     const left = (await caches.keys()).some(k => k.startsWith(REGION));
-    if (!left) await caches.delete(MAP);   // the map is shared, so it goes with the last region
+    if (!left && await caches.has(MAP)) await (await caches.open(MAP)).delete(MAP_FILE);   // the KK map goes with the last region (the Sabah map has its own button)
   }
 
   // A button for one or more region files. `getFiles` may be a function so the choice can change.
@@ -177,5 +178,60 @@
     return wrap;
   }
 
-  window.offlineSaver = { supported, isSaved, button };
+  // A button for one optional map file (for example the whole-Sabah map)
+  function mapButton(file, name) {
+    const wrap = document.createElement('span');
+    wrap.className = 'offline-wrap';
+    wrap.hidden = true;
+    if (!supported) return wrap;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nav-btn offline-btn';
+    const note = document.createElement('span');
+    note.className = 'offline-note';
+    note.setAttribute('aria-live', 'polite');
+    wrap.append(btn, note);
+    let busy = false;
+
+    async function refresh() {
+      if (busy) return;
+      const saved = await mapSaved(file);
+      if (!saved && !(navigator.onLine && await mapAvailable(file))) { wrap.hidden = true; return; }
+      wrap.hidden = false;
+      btn.disabled = false;
+      btn.dataset.saved = saved ? '1' : '';
+      btn.textContent = saved ? `Remove ${name}` : `Save ${name}`;
+      btn.title = `The ${name} for use without internet. Optional; the Kota Kinabalu map is saved with each region already.`;
+      note.textContent = saved ? 'Saved on this phone' : '';
+      if (!saved) headSize(file).then(size => { if (!busy && !btn.dataset.saved && size) note.textContent = 'about ' + mb(size); });
+    }
+
+    btn.addEventListener('click', async () => {
+      if (btn.dataset.saved) {
+        if (await caches.has(MAP)) await (await caches.open(MAP)).delete(file);
+        return refresh();
+      }
+      if (!navigator.onLine) { note.textContent = 'You need internet to save'; return; }
+      busy = true; btn.disabled = true; btn.textContent = 'Saving…'; note.textContent = 'this can take a minute';
+      try {
+        if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+        const res = await fetch(file, { cache: 'reload' });
+        if (!res.ok || res.status !== 200) throw new Error('HTTP ' + res.status + ' for ' + file);
+        await (await caches.open(MAP)).put(file, res);
+        busy = false;
+        await refresh();
+        note.textContent = 'Saved on this phone. Reload the page to use it.';
+      } catch (err) {
+        console.error('[sabah-bus] saving the map failed:', err);
+        try { if (await caches.has(MAP)) await (await caches.open(MAP)).delete(file); } catch (e) { /* ignore */ }
+        busy = false;
+        await refresh();
+        note.textContent = 'Could not save, try again';
+      }
+    });
+    refresh();
+    return wrap;
+  }
+
+  window.offlineSaver = { supported, isSaved, button, mapButton, SABAH_FILE };
 })();
