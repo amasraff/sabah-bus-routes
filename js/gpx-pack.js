@@ -6,7 +6,7 @@
 const GPX_PACK_NOTE = [
   'Prepared by amasraff - https://github.com/amasraff/sabah-bus-routes',
   '',
-  'Free for non-commercial use (CC BY-NC 4.0) with credit: https://creativecommons.org/licenses/by-nc/4.0/',
+  'Free for non-commercial use, with credit.',
   'Road data (c) OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright',
   '',
   'Routes and stops are community-made and may differ from the real route.',

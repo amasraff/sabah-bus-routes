@@ -2,7 +2,7 @@
 <gpx creator="https://gpx.studio" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd http://www.garmin.com/xmlschemas/GpxExtensions/v3 http://www.garmin.com/xmlschemas/GpxExtensionsv3.xsd http://www.garmin.com/xmlschemas/TrackPointExtension/v1 http://www.garmin.com/xmlschemas/TrackPointExtensionv1.xsd http://www.garmin.com/xmlschemas/PowerExtension/v1 http://www.garmin.com/xmlschemas/PowerExtensionv1.xsd http://www.topografix.com/GPX/gpx_style/0/2 http://www.topografix.com/GPX/gpx_style/0/2/gpx_style.xsd" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1" xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3" xmlns:gpxpx="http://www.garmin.com/xmlschemas/PowerExtension/v1" xmlns:gpx_style="http://www.topografix.com/GPX/gpx_style/0/2">
     <metadata>
         <name>KK Local Bus 13A</name>
-        <desc>KK Local Bus 13A. Prepared by amasraff (github.com/amasraff/sabah-bus-routes). Route drawn from observation and rides; no official route document exists, so it may differ from the real route. Free for non-commercial use (CC BY-NC 4.0) with credit. Road data (c) OpenStreetMap contributors (ODbL). Check the signs at the stop.</desc>
+        <desc>KK Local Bus 13A. Prepared by amasraff (github.com/amasraff/sabah-bus-routes). Route drawn from observation and rides; no official route document exists, so it may differ from the real route. Free for non-commercial use with credit. Road data (c) OpenStreetMap contributors (ODbL). Check the signs at the stop.</desc>
         <author>
             <name>amasraff</name>
             <link href="https://github.com/amasraff/sabah-bus-routes">
@@ -11,7 +11,6 @@
         </author>
         <copyright author="amasraff">
             <year>2026</year>
-            <license>https://creativecommons.org/licenses/by-nc/4.0/</license>
         </copyright>
     </metadata>
     <wpt lat="5.977061" lon="116.069278">
