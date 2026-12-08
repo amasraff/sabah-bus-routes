@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About · Sabah Bus Routes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1b4f8a">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue:#1b4f8a; --blue-mid:#2563a8; --surface:#fff; --surface-2:#f4f6f9; --border:#dde2ea; --text:#1a2030; --muted:#6b7a94; }
+    body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--surface-2); color:var(--text); min-height:100vh; }
+    .site-header { background:linear-gradient(135deg,var(--blue) 0%,var(--blue-mid) 100%); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; }
+    .site-header h1 { font-size:1.05rem; font-weight:700; }
+    .back-link { margin-left:auto; color:#fff; text-decoration:none; font-size:.82rem; font-weight:600; padding:6px 12px; border:1px solid rgba(255,255,255,.55); border-radius:18px; }
+    main { max-width:680px; margin:0 auto; padding:16px 16px 40px; }
+    h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 8px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:.92rem; line-height:1.5; }
+    .card p + p, .card ul + p, .card p + ul { margin-top:8px; }
+    .card ul { padding-left:20px; }
+    .card li + li { margin-top:4px; }
+    a { color:var(--blue); }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>About</h1>
+    <a class="back-link" href="./">Back</a>
+  </header>
+  <main>
+    <h2>This project</h2>
+    <div class="card">
+      <p>Sabah Bus Routes is a community-made guide to local buses in Kota Kinabalu, with a trip planner and offline use. Routes come from people riding and recording them, so they can be wrong or out of date. Always double-check with the driver.</p>
+      <p>Free for non-commercial use, with credit. Road and map data comes from OpenStreetMap contributors and stays under the ODbL licence.</p>
+    </div>
+
+    <h2>Route status</h2>
+    <div class="card">
+      <ul>
+        <li><strong>Complete</strong>: confirmed end to end.</li>
+        <li><strong>Partial</strong>: observed at least twice, not fully confirmed.</li>
+        <li><strong>Undef</strong>: a single observation only.</li>
+      </ul>
+    </div>
+
+    <h2>Please note</h2>
+    <div class="card">
+      <ul>
+        <li>Routes are community-observed, not official. Google Maps may reroute during peak hours.</li>
+        <li>Bus schedules are not fixed. Buses generally leave when full.</li>
+        <li>Trip planner times are rough and leave out waiting. Walking lines follow streets and paths that are mapped on OpenStreetMap, so unmapped shortcuts are not known.</li>
+        <li>This project was built with heavy help from AI, including its code and data structure. AI-assisted work may contain mistakes.</li>
+      </ul>
+    </div>
+
+    <h2>Credits</h2>
+    <div class="card">
+      <p>Thank you to everyone whose work makes this possible.</p>
+      <ul>
+        <li><strong>Map data</strong>: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL). Used for the map and the walking streets.</li>
+        <li><strong>Offline maps</strong>: <a href="https://protomaps.com">Protomaps</a> (basemap and PMTiles files, and protomaps-leaflet to draw them).</li>
+        <li><strong>Map display</strong>: <a href="https://leafletjs.com">Leaflet</a>.</li>
+        <li><strong>OpenStreetMap extracts</strong>: <a href="https://extract.bbbike.org">BBBike</a>.</li>
+        <li><strong>Route data</strong>: BAS.MY, and the community members who record and confirm routes.</li>
+        <li><strong>Hosting and builds</strong>: GitHub.</li>
+        <li><strong>AI help</strong>: Claude, by Anthropic.</li>
+      </ul>
+    </div>
+
+    <h2>Links</h2>
+    <div class="card">
+      <ul>
+        <li><a href="https://github.com/amasraff/sabah-bus-routes/issues/new/choose">Contribute a route or report a problem</a></li>
+        <li><a href="https://github.com/amasraff/sabah-bus-routes">View on GitHub</a></li>
+        <li><a href="offline.html">Offline resources</a></li>
+      </ul>
+    </div>
+  </main>
+</body>
+</html>
