@@ -1,0 +1,48 @@
+/* Dark look. Applied when <html data-theme="dark"> (js/theme.js). Light is the page's own styles. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --blue: #7db0f2;
+  --blue-mid: #5b9bea;
+  --blue-light: #1f3555;
+  --teal: #3fb8ac;
+  --surface: #1a2030;
+  --surface-2: #10141c;
+  --border: #2e384d;
+  --text: #e6eaf2;
+  --muted: #9aa7bd;
+  --ok: #6fd08c;
+  --status-undef-bg: #2a3142;
+  --status-undef-fg: #9aa7bd;
+  --status-partial-bg: #3a2a16;
+  --status-partial-fg: #f0a35c;
+  --status-complete-bg: #12301d;
+  --status-complete-fg: #6fd08c;
+}
+:root[data-theme="dark"] .site-header { background: linear-gradient(135deg, #14305a 0%, #1b4379 100%); }
+:root[data-theme="dark"] .nav-btn.active { background: #2563a8; border-color: #2563a8; color: #fff; }
+:root[data-theme="dark"] .row button.primary { background: #2563a8; color: #fff; border-color: #2563a8; }
+:root[data-theme="dark"] .trip-btn:hover, :root[data-theme="dark"] .nav-btn:hover { color: #fff; }
+:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .trip-input, :root[data-theme="dark"] .row button, :root[data-theme="dark"] .search-input { background: var(--surface); color: var(--text); }
+:root[data-theme="dark"] .search-box input, :root[data-theme="dark"] #searchInput { background: #fff; color: #1a2030; }
+:root[data-theme="dark"] #map { background: #1a2030; }
+:root[data-theme="dark"] .error-msg { background: #3a1a1c; border-color: #7f2c31; color: #fca5a5; }
+:root[data-theme="dark"] #banner { background: #3a2f12; border-color: #8a6a1c; color: #fde68a; }
+:root[data-theme="dark"] .row .msg { color: #f0b35c; }
+:root[data-theme="dark"] a { color: var(--blue); }
+:root[data-theme="dark"] .site-header a, :root[data-theme="dark"] .back-link { color: #fff; }
+:root[data-theme="dark"] dialog { background: var(--surface); color: var(--text); }
+:root[data-theme="dark"] .offline-check { background: var(--surface); color: var(--text); }
+:root[data-theme="dark"] .offline-check button { background: var(--surface); color: var(--blue); border-color: var(--blue); }
+:root[data-theme="dark"] .offline-check button.primary { background: #2563a8; color: #fff; border-color: #2563a8; }
+:root[data-theme="dark"] .sheet-handle::before { background: #46526b; }
+:root[data-theme="dark"] .sheet-arrow { background: var(--surface); color: var(--blue); }
+/* Leaflet controls and popups */
+:root[data-theme="dark"] .leaflet-bar a, :root[data-theme="dark"] .leaflet-control-layers,
+:root[data-theme="dark"] .leaflet-popup-content-wrapper, :root[data-theme="dark"] .leaflet-popup-tip { background: var(--surface); color: var(--text); }
+:root[data-theme="dark"] .leaflet-bar a { border-bottom-color: var(--border); }
+:root[data-theme="dark"] .leaflet-control-attribution { background: rgba(26,32,48,.8); color: var(--muted); }
+:root[data-theme="dark"] .leaflet-control-attribution a { color: var(--blue); }
+/* The map itself: its tiles are turned dark (works for the online tiles and the offline map file) */
+:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
+:root[data-theme="dark"] .offline-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }

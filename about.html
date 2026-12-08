@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <script src="js/theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About · Sabah Bus Routes</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -22,6 +23,7 @@
     .card li + li { margin-top:4px; }
     a { color:var(--blue); }
   </style>
+  <link rel="stylesheet" href="assets/theme.css">
 </head>
 <body>
   <header class="site-header">
@@ -29,6 +31,16 @@
     <a class="back-link" href="./">Back</a>
   </header>
   <main>
+    <h2>Appearance</h2>
+    <div class="card">
+      <p>Look of the site and app (saved on this phone):</p>
+      <p id="themeChoices" role="radiogroup" aria-label="Appearance">
+        <label><input type="radio" name="theme" value="auto"> Automatic (follows the phone)</label><br>
+        <label><input type="radio" name="theme" value="light"> Light</label><br>
+        <label><input type="radio" name="theme" value="dark"> Dark</label>
+      </p>
+    </div>
+
     <h2>This project</h2>
     <div class="card">
       <p>Sabah Bus Routes is a community-made guide to local buses in Kota Kinabalu, with a trip planner and offline use. Routes come from people riding and recording them, so they can be wrong or out of date. Always double-check with the driver.</p>
@@ -76,6 +88,15 @@
         <li><a href="offline.html">Offline resources</a></li>
       </ul>
     </div>
-  </main>
+    </main>
+  <script>
+    (function () {
+      var cur = window.sabahTheme ? window.sabahTheme.get() : 'auto';
+      document.querySelectorAll('#themeChoices input').forEach(function (r) {
+        r.checked = r.value === cur;
+        r.addEventListener('change', function () { if (r.checked && window.sabahTheme) window.sabahTheme.set(r.value); });
+      });
+    })();
+  </script>
 </body>
 </html>
