@@ -288,6 +288,86 @@ function locate() {
   );
 }
 
+// ─── Phone layout: the planner is a card over a full-screen map ────────────────
+// Three heights: peek (one line), half, full. Drag the handle or tap the arrow. Not used on wide screens.
+const sheet = (() => {
+  const mq = window.matchMedia('(max-width: 767px)');
+  const side = $('side'), handle = $('sheetHandle'), label = $('sheetLabel'), arrow = $('sheetArrow'), main = document.querySelector('main');
+  const PEEK = 60;
+  let state = 'half', height = 0;
+  const heights = () => { const H = main.clientHeight; return { peek: PEEK, half: Math.round(H * 0.5), full: Math.round(H * 0.9) }; };
+
+  function apply(px, animate) {
+    height = px;
+    side.style.transition = animate ? 'height .22s ease' : 'none';
+    side.style.height = px + 'px';
+    main.style.setProperty('--sheet-px', px + 'px');
+  }
+  function mark() {
+    arrow.innerHTML = state === 'peek' ? '&#9652;' : '&#9662;';
+    const text = state === 'peek' ? 'Pull up the trip planner' : 'Lower the trip planner';
+    arrow.setAttribute('aria-label', text);
+    arrow.title = text;
+  }
+  function set(s, animate = true) {
+    if (!mq.matches) return;
+    state = s;
+    apply(heights()[s], animate);
+    mark();
+  }
+  function layout() {
+    if (mq.matches) set(state, false);
+    else { side.style.height = ''; side.style.transition = ''; main.style.removeProperty('--sheet-px'); }
+    if (typeof map !== 'undefined' && map) map.invalidateSize();
+  }
+  mq.addEventListener('change', layout);
+  window.addEventListener('resize', () => { if (mq.matches) set(state, false); });
+
+  arrow.addEventListener('click', () => set(state === 'peek' ? 'half' : 'peek'));
+  let drag = null;
+  handle.addEventListener('pointerdown', e => {
+    if (!mq.matches || e.target.closest('button')) return;
+    drag = { y: e.clientY, h: height, moved: 0 };
+    handle.setPointerCapture(e.pointerId);
+    side.style.transition = 'none';
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!drag) return;
+    drag.moved = Math.max(drag.moved, Math.abs(e.clientY - drag.y));
+    const h = heights();
+    apply(Math.max(h.peek, Math.min(h.full, drag.h + drag.y - e.clientY)), false);
+  });
+  const end = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (d.moved < 6) { set(state === 'peek' ? 'half' : 'peek'); return; }   // a tap on the bar
+    const h = heights();
+    const dir = Math.sign(height - d.h);   // a short push one way counts: lean towards the next height
+    const pick = Object.entries(h).map(([k, v]) => [k, Math.abs(v - (height + dir * 40))]).sort((a, b) => a[1] - b[1])[0][0];
+    set(pick);
+  };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+
+  // The bar shows the result (or the hint) when the card is down
+  const update = () => {
+    const found = ui.result.querySelector('.trip-option.selected .trip-summary, .trip-summary') || ui.result.querySelector('.trip-note');
+    label.textContent = ((found && found.textContent) || ui.hint.textContent || '').trim() || 'Trip planner';
+  };
+  const watch = { childList: true, subtree: true, characterData: true };
+  new MutationObserver(update).observe(ui.result, watch);
+  new MutationObserver(update).observe(ui.hint, watch);
+
+  mark();
+  layout();
+  if (mq.matches) set('half', false);
+  return { set, get state() { return state; }, px: () => (mq.matches ? height : 0) };
+})();
+// Room for the card when the map is moved to show something
+function mapPad(p, extra = {}) {
+  return { paddingTopLeft: [p, p], paddingBottomRight: [p, p + sheet.px()], ...extra };
+}
+
 // ─── Walking streets ──────────────────────────────────────────────────────────
 // The streets and paths of a town (Data/walk/<town>.json, listed in assets/maps/maps.json). Without them (not loaded, or the pins
 // are outside every listed town) the planner uses straight lines, as before.
@@ -328,7 +408,7 @@ function nearestStops(p, routes, count) {
 async function replan() {
   const request = ++trip.request;
   clearLayers();
-  if (!trip.from || !trip.to) { ui.result.replaceChildren(); return; }
+  if (!trip.from || !trip.to) { trip.shown = false; ui.result.replaceChildren(); return; }
   message('Finding the best way…');
   const routes = await tripRoutes();
   if (request !== trip.request) return;
@@ -339,6 +419,7 @@ async function replan() {
   if (request !== trip.request) return;
   const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change, shortHops: trip.shortHops, walker });
   if (!trips.length) {
+    trip.shown = false;
     // A pin is too far from every stop: offer the closest stops, whatever the walking distance
     const far = [['A', 'from'], ['B', 'to']].map(([n, w]) => [n, w, nearestStops(trip[w], routes, 4)]).filter(([, , list]) => list[0].metres > trip.walk);
     if (far.length) { showFar(far); return; }
@@ -352,6 +433,7 @@ async function replan() {
   trip.trips = trips;
   trip.routes = routes;
   showChoice(0);
+  if (!trip.shown) { trip.shown = true; sheet.set('half'); const body = $('sheetBody'); body.scrollTop = Math.max(0, ui.result.offsetTop - 8); }   // the first result pulls the card up; later ones leave it where it is
 }
 
 function showFar(far) {
@@ -380,7 +462,7 @@ function showFar(far) {
   }
   if (trip.fitNext) {
     trip.fitNext = false;
-    map.fitBounds(L.latLngBounds([[trip.from.lat, trip.from.lon], [trip.to.lat, trip.to.lon]]), { padding: [40, 40] });
+    map.fitBounds(L.latLngBounds([[trip.from.lat, trip.from.lon], [trip.to.lat, trip.to.lon]]), mapPad(40));
   }
 }
 
@@ -516,7 +598,7 @@ function renderTrip(result, box, selected) {
       }
     }
     li.tabIndex = 0;
-    li.addEventListener('click', e => { if (selected) { e.stopPropagation(); map.fitBounds(L.latLngBounds(path), { padding: [30, 30], maxZoom: 17 }); } });
+    li.addEventListener('click', e => { if (selected) { e.stopPropagation(); map.fitBounds(L.latLngBounds(path), mapPad(30, { maxZoom: 17 })); } });
     list.appendChild(li);
   });
   box.appendChild(list);
@@ -524,7 +606,7 @@ function renderTrip(result, box, selected) {
   if (selected && trip.fitNext) {
     trip.fitNext = false;
     const all = L.latLngBounds(result.legs.flatMap(l => l.type === 'ride' ? l.path : [[l.from.lat, l.from.lon], [l.to.lat, l.to.lon]]));
-    map.fitBounds(all, { padding: [30, 30] });
+    map.fitBounds(all, mapPad(30));
   }
 }
 
@@ -536,7 +618,7 @@ async function showNetwork() {
   if (key !== trip.active) return;
   const names = [...new Set(routes.flatMap(r => r.stops.filter(s => !s.virtual).map(s => s.name)))].sort();
   ui.stops.replaceChildren(...names.map(n => { const o = document.createElement('option'); o.value = n; return o; }));
-  if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), { padding: [20, 20] });
+  if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), mapPad(20));
 }
 
 function initMap() {
@@ -555,7 +637,7 @@ function wireControls() {
     const input = ui.inputs[which];
     input.addEventListener('change', () => setFromName(which, input.value));
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); setFromName(which, input.value); } });
-    $(`${which}Map`).addEventListener('click', () => { trip.picking = which; setHint(`Tap the map to set ${which === 'from' ? 'A' : 'B'}.`); });
+    $(`${which}Map`).addEventListener('click', () => { trip.picking = which; sheet.set('peek'); setHint(`Tap the map to set ${which === 'from' ? 'A' : 'B'}.`); });
   }
   $('fromHere').addEventListener('click', locate);
   $('swap').addEventListener('click', () => {

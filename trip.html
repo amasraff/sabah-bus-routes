@@ -54,10 +54,26 @@
 
     @media (max-width: 767px) {
       main { flex-direction: column-reverse; }
-      #side { width: 100%; max-width: none; flex: 1; min-height: 0; border-right: 0; border-top: 1px solid var(--border); }
-      #mapWrap { flex: 0 0 38dvh; }
       .site-header p { display: none; }
+      /* Phones: the map fills the screen and the planner is a card that is pulled up and down over it */
+      main { position: relative; flex-direction: column; }
+      #mapWrap { position: absolute; inset: 0; flex: none; }
+      #side {
+        position: absolute; left: 0; right: 0; bottom: 0; z-index: 600; width: 100%; max-width: none; height: 50%;
+        padding: 0; overflow: hidden; gap: 0; border-right: 0; border-top: 1px solid var(--border);
+        border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,.18);
+      }
+      .sheet-handle { display: flex; }
+      .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+      #mapWrap .leaflet-bottom { bottom: var(--sheet-px, 0px); }
     }
+    .sheet-handle { flex: none; align-items: center; gap: 8px; padding: 6px 10px 6px 16px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; position: relative; }
+    .sheet-handle::before { content: ''; position: absolute; top: 4px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #c3cad6; }
+    .sheet-label { flex: 1; min-width: 0; font-size: 0.86rem; font-weight: 600; padding-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sheet-arrow { flex: none; width: 40px; height: 36px; margin-top: 6px; font-size: 1.1rem; line-height: 1; cursor: pointer; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--blue); }
+    .sheet-body { display: contents; }
+    @media (min-width: 768px) { .sheet-handle { display: none; } }
+    @media (max-width: 767px) { .sheet-body { display: flex; } }
 
     label.field-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
     select, .trip-input {
@@ -107,7 +123,7 @@
     .trip-arrow-wrap { background: none; border: 0; }
     .few-arrows .trip-arrow-wrap { display: none; }
     .spinner-note { font-size: 0.82rem; color: var(--muted); }
-    footer { flex-shrink: 0; font-size: 0.7rem; color: var(--muted); padding: 4px 16px; background: var(--surface); border-top: 1px solid var(--border); }
+    footer { flex-shrink: 0; font-size: 0.7rem; color: var(--muted); padding: 4px 16px calc(4px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); }
     footer a { color: inherit; }
   </style>
 </head>
@@ -122,6 +138,11 @@
 
   <main>
     <section id="side" aria-label="Trip planner">
+      <div class="sheet-handle" id="sheetHandle">
+        <span class="sheet-label" id="sheetLabel">Trip planner</span>
+        <button class="sheet-arrow" id="sheetArrow" type="button" aria-label="Lower the trip planner">&#9662;</button>
+      </div>
+      <div class="sheet-body" id="sheetBody">
       <div>
         <label class="field-label" for="network">Routes to use</label>
         <select id="network"><option>Loading…</option></select>
@@ -152,12 +173,13 @@
       <label class="trip-check"><input id="showStops" type="checkbox"> Show all stops and the rest of the route of the buses in the chosen trip</label>
 
       <div class="trip-result" id="result" aria-live="polite"></div>
+      </div>
     </section>
 
     <div id="mapWrap"><div id="map" role="application" aria-label="Map"></div></div>
   </main>
 
-  <footer>Times are rough and leave out waiting. Routes are community-made and may differ from the real ones. Walking lines follow streets and paths from OpenStreetMap (&copy; OpenStreetMap contributors, ODbL); unmapped shortcuts are not known. <a href="./">Back to bus routes</a> · <a href="?reset-offline=1" title="Deletes the copies saved on this phone, then reloads the site">Site not loading? Reset saved data</a></footer>
+  <footer><a href="./">← Bus routes</a> · <a href="about.html">About, credits and notes</a> · <a href="?reset-offline=1" title="Deletes the copies saved on this phone, then reloads the site">Reset saved data</a></footer>
 
   <script src="vendor/leaflet/leaflet.js" defer></script>
   <script src="js/basemap.js" defer></script>
