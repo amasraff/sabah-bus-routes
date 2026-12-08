@@ -85,7 +85,7 @@ jobs:
       - name: Assemble live site
         run: |
           mkdir site
-          tar -C main-src --exclude=.git --exclude=.github --exclude=./android -cf - . | tar -C site -xf -
+          tar -C main-src --exclude=.git --exclude=.github --exclude=./android --exclude=*.pbf -cf - . | tar -C site -xf -
 
       - name: Add beta copy
         continue-on-error: true
@@ -104,7 +104,7 @@ jobs:
           done < <(find beta-src -name "*.json" -not -path "beta-src/.git/*" -print0)
           rm -rf beta-build
           mkdir beta-build
-          tar -C beta-src --exclude=.git --exclude=.github --exclude=./android -cf - . | tar -C beta-build -xf -
+          tar -C beta-src --exclude=.git --exclude=.github --exclude=./android --exclude=*.pbf -cf - . | tar -C beta-build -xf -
           # Banner and noindex are added here only, so they never reach main by merging
           SHA="$(git -C beta-src rev-parse --short HEAD)" python3 - <<'PY'
           import os, re

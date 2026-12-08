@@ -1,22 +1,34 @@
 'use strict';
 
-// Map background. Online: OpenStreetMap tiles. If assets/kk.pmtiles exists, that offline map is drawn
-// on top, and when the phone has no signal the online tiles are switched off.
+// Map background. Online: OpenStreetMap tiles. The offline map (see assets/maps/maps.json) is drawn on top;
+// when the phone has no signal the online tiles are switched off.
+// Which map: among the maps saved on this phone the biggest area wins (so Whole Sabah beats Kota Kinabalu);
+// if none is saved, the small automatic one is read online.
 (() => {
-  const MAP_FILE = 'assets/kk.pmtiles';
-  const MAP_MAX_ZOOM = 15;   // the highest zoom the file was made with (pmtiles extract --maxzoom=15)
-  const SABAH_FILE = 'assets/sabah.pmtiles';   // optional whole-state map, used when the person saved it
-  const SABAH_MAX_ZOOM = 14;
+  const MAPS_JSON = 'assets/maps/maps.json';
+  const FALLBACK = [
+    { id: 'kota-kinabalu', file: 'assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles', bbox: [115.80, 5.65, 116.35, 6.25], maxZoom: 15, auto: true },
+    { id: 'sabah', file: 'assets/maps/sabah/sabah.pmtiles', bbox: [115.0, 4.0, 119.3, 7.4], maxZoom: 14 },
+  ];
   const MAP_CACHE = new URL('./', location.href).pathname + 'map';   // same name sw.js uses
+  const area = m => (m.bbox[2] - m.bbox[0]) * (m.bbox[3] - m.bbox[1]);
 
-  // The whole-state map is used only when it is saved on this phone; otherwise the small KK map
   async function chooseMap() {
+    let maps = FALLBACK;
     try {
-      if (await caches.has(MAP_CACHE) && await (await caches.open(MAP_CACHE)).match(SABAH_FILE)) {
-        return { file: SABAH_FILE, maxZoom: SABAH_MAX_ZOOM };
+      const res = await fetch(MAPS_JSON);
+      const j = res.ok ? await res.json() : null;
+      if (j && Array.isArray(j.maps) && j.maps.length) maps = j.maps;
+    } catch (err) { /* use the built-in list */ }
+    try {
+      if (await caches.has(MAP_CACHE)) {
+        const cache = await caches.open(MAP_CACHE);
+        const saved = [];
+        for (const m of maps) if (await cache.match(m.file)) saved.push(m);
+        if (saved.length) return saved.sort((a, b) => area(b) - area(a))[0];
       }
     } catch (err) { /* fall through */ }
-    return { file: MAP_FILE, maxZoom: MAP_MAX_ZOOM };
+    return maps.find(m => m.auto) || maps[0];
   }
   const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 
@@ -54,7 +66,7 @@
       protomapsL.leafletLayer({
         url: choice.file,
         flavor: 'light',
-        maxDataZoom: choice.maxZoom,
+        maxDataZoom: choice.maxZoom || 15,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://protomaps.com">Protomaps</a>',
       }).addTo(map);
       const sync = () => { if (navigator.onLine) { if (!map.hasLayer(osm)) osm.addTo(map); osm.setZIndex(0); } else map.removeLayer(osm); };

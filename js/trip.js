@@ -559,7 +559,8 @@ function offlineFiles() {
 function setupOffline() {
   if (!window.offlineSaver?.supported) return;
   offlineBtn = window.offlineSaver.button(offlineFiles, 'these routes');
-  document.getElementById('offlineBox').replaceChildren(offlineBtn, window.offlineSaver.mapButton(window.offlineSaver.SABAH_FILE, 'Sabah map'));
+  document.getElementById('offlineBox').replaceChildren(offlineBtn);
+  window.offlineSaver.setViewing(offlineFiles);
 }
 
 async function start() {

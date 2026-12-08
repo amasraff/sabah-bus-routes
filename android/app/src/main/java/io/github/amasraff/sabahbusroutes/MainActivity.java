@@ -205,6 +205,18 @@ public class MainActivity extends Activity {
         webView.loadUrl(siteUrl());
     }
 
+    /** Turning it on first lets the page check what is saved (and maybe ask); turning it off is immediate. */
+    private void toggleOfflineMode() {
+        if (offlineMode) {
+            setOfflineMode(false);
+            return;
+        }
+        closePanel();
+        webView.evaluateJavascript(
+                "(window.offlineSaver&&window.offlineSaver.requestOffline)?(window.offlineSaver.requestOffline(),'ok'):'no'",
+                value -> { if (value == null || !value.contains("ok")) setOfflineMode(true); });
+    }
+
     private void setOfflineMode(boolean on) {
         offlineMode = on;
         prefs.edit().putBoolean("offline", on).apply();
@@ -336,7 +348,11 @@ public class MainActivity extends Activity {
         addRow(offlineMode ? "Offline mode: On" : "Offline mode: Off",
                 offlineMode ? "No internet is used. Tap to turn off."
                         : "Tap to turn on: use only what is saved on this phone",
-                () -> setOfflineMode(!offlineMode));
+                this::toggleOfflineMode);
+        addRow("Offline resources", "Download maps and routes for use without internet", () -> {
+            closePanel();
+            webView.loadUrl(siteUrl() + "offline.html");
+        });
         addRow(isBeta() ? "Site version: Beta" : "Site version: Stable",
                 "Tap to switch to " + (isBeta() ? "Stable" : "Beta"), this::switchChannel);
         addRow("Reset saved data", "Use this if the site will not load or looks wrong", this::confirmReset);

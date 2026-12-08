@@ -329,7 +329,6 @@ function renderRoutes(rawData) {
     actions.className = 'region-actions';
     if (gpxFiles.length) actions.appendChild(buildPackButton(region.region, gpxFiles));
     if (window.offlineSaver?.supported && state.activeRegionFile) actions.appendChild(window.offlineSaver.button([state.activeRegionFile], region.region));
-    if (window.offlineSaver?.supported && state.activeRegionFile) actions.appendChild(window.offlineSaver.mapButton(window.offlineSaver.SABAH_FILE, 'Sabah map'));
     if (actions.children.length) header.appendChild(actions);
     group.appendChild(header);
 
@@ -852,6 +851,7 @@ async function loadRegion(fileName, label, btn) {
 
   if (state.activeRegionFile === fileName) return;
   state.activeRegionFile = fileName;
+  window.offlineSaver?.setViewing(() => (state.activeRegionFile ? [state.activeRegionFile] : []));
 
   showSpinner(`Loading ${label}…`);
 
