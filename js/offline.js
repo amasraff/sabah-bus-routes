@@ -3,12 +3,33 @@
 // Save regions for offline use. The pages and code are saved by sw.js on the first visit;
 // this saves a region's data (its JSON and GPX files) and the offline map file when the person taps the button.
 (() => {
-  const MAP_FILE = 'assets/kk.pmtiles';           // small map of the KK area, saved with the first region
-  const SABAH_FILE = 'assets/sabah.pmtiles';       // whole state, saved only when the person asks
+  // Map files are listed in assets/maps/maps.json (name, file, area, max zoom). This copy is used if that list can't be read.
+  const MAPS_JSON = 'assets/maps/maps.json';
+  const FALLBACK_MAPS = [
+    { id: 'kota-kinabalu', name: 'Kota Kinabalu', file: 'assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles', bbox: [115.80, 5.65, 116.35, 6.25], maxZoom: 15, auto: true },
+    { id: 'sabah', name: 'Whole Sabah', file: 'assets/maps/sabah/sabah.pmtiles', bbox: [115.0, 4.0, 119.3, 7.4], maxZoom: 14 },
+  ];
+  let mapsPromise = null;
+  function loadMaps() {
+    if (!mapsPromise) {
+      mapsPromise = fetch(MAPS_JSON).then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+        .then(j => (Array.isArray(j.maps) && j.maps.length ? j.maps : FALLBACK_MAPS)).catch(() => FALLBACK_MAPS);
+    }
+    return mapsPromise;
+  }
+  const autoMap = async () => { const list = await loadMaps(); return list.find(m => m.auto) || list[0]; };
   const NS = new URL('./', location.href).pathname;     // same value sw.js uses
   const REGION = NS + 'region:';
   const MAP = NS + 'map';
   const supported = 'serviceWorker' in navigator && 'caches' in window;
+
+  // Map files moved into assets/maps/ on 7 Dec: forget copies saved under the old names
+  if (supported) caches.has(MAP).then(async has => {
+    if (!has) return;
+    const c = await caches.open(MAP);
+    await c.delete('assets/kk.pmtiles');
+    await c.delete('assets/sabah.pmtiles');
+  }).catch(() => {});
 
   // Inside the Android app: no 'Get the Android app' link, and a small menu button in the header (reload, Stable/Beta, reset)
   if (/SabahBusRoutesApp/.test(navigator.userAgent)) {
@@ -40,7 +61,7 @@
         sw.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" ' + stroke + '>'
           + '<path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.2a10 10 0 0 1 14 0"/><path d="M8.5 15.6a5 5 0 0 1 7 0"/>'
           + '<circle cx="12" cy="19" r="1" fill="currentColor"/>' + (off ? '<path d="M3 3l18 18"/>' : '') + '</svg>';
-        sw.addEventListener('click', () => window.AndroidApp.setOfflineMode(!off));
+        sw.addEventListener('click', () => { if (off) window.AndroidApp.setOfflineMode(false); else window.offlineSaver.requestOffline(); });
         style.textContent += '.app-offline-btn{flex:none;width:38px;height:38px;display:flex;align-items:center;justify-content:center;'
           + 'border:1.5px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;color:#fff;cursor:pointer;margin-left:8px;padding:0}'
           + '.app-offline-btn.is-offline{background:#f59e0b;border-color:#f59e0b;color:#1f2937}'
@@ -57,21 +78,22 @@
   if (supported) navigator.serviceWorker.register('sw.js').catch(err => console.warn('[sabah-bus] service worker failed:', err));
 
   const gpxPath = p => { const t = (p || '').trim(); return /^Data\/gpx\/(?!.*\.\.).+\.gpx$/i.test(t) ? t : null; };
-  const mb = bytes => (bytes / 1048576 >= 10 ? Math.round(bytes / 1048576) : (bytes / 1048576).toFixed(1)) + ' MB';
+  const mb = bytes => (bytes < 102400 ? Math.max(1, Math.round(bytes / 1024)) + ' KB'
+    : (bytes / 1048576 >= 10 ? Math.round(bytes / 1048576) : (bytes / 1048576).toFixed(1)) + ' MB');
 
   // In the Android app, Offline mode makes navigator.onLine false: say so, so the person knows what to switch off
   function needInternet() {
     return window.AndroidApp?.offlineMode?.() ? 'Offline mode is on. Turn it off in the \u22EE menu to download.' : 'You need internet to save';
   }
 
-  async function mapSaved(file = MAP_FILE) {
+  async function mapSaved(file) {
     if (!(await caches.has(MAP))) return false;
     return !!(await (await caches.open(MAP)).match(file));
   }
 
   async function isSaved(file) { return supported && caches.has(REGION + file); }
 
-  async function mapAvailable(file = MAP_FILE) {
+  async function mapAvailable(file) {
     const ctrl = new AbortController();
     try {
       const res = await fetch(file, { headers: { Range: 'bytes=0-0' }, signal: ctrl.signal });
@@ -99,18 +121,21 @@
   }
 
   // Approximate download size, shown before saving
-  async function estimate(files) {
+  async function estimate(files, { withMap = true } = {}) {
     let total = 0;
     for (const file of files) {
       const { paths } = await filesOf(file);
       const sizes = await Promise.all([headSize(file), ...paths.map(headSize)]);
       total += sizes.reduce((a, b) => a + b, 0);
     }
-    if (!(await mapSaved()) && await mapAvailable()) total += await headSize(MAP_FILE);
+    if (withMap) {
+      const am = await autoMap();
+      if (!(await mapSaved(am.file)) && await mapAvailable(am.file)) total += await headSize(am.file);
+    }
     return total;
   }
 
-  async function save(files, onProgress) {
+  async function save(files, onProgress, { withMap = true } = {}) {
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});   // ask the phone not to clear it when space is low
     const jobs = [];
     const done = [];
@@ -135,11 +160,12 @@
           onProgress?.(++n, total);
         }
       }));
-      if (!(await mapSaved()) && await mapAvailable()) {
+      const am = withMap ? await autoMap() : null;
+      if (am && !(await mapSaved(am.file)) && await mapAvailable(am.file)) {
         onProgress?.(total, total, 'map');
-        const res = await fetch(MAP_FILE, { cache: 'reload' });
+        const res = await fetch(am.file, { cache: 'reload' });
         if (!res.ok || res.status !== 200) throw new Error('HTTP ' + res.status + ' for the map');
-        await (await caches.open(MAP)).put(MAP_FILE, res);
+        await (await caches.open(MAP)).put(am.file, res);
       }
     } catch (err) {
       for (const f of done) await caches.delete(REGION + f);   // never leave half a region saved
@@ -148,9 +174,44 @@
   }
 
   async function remove(files) {
-    for (const f of files) await caches.delete(REGION + f);
-    const left = (await caches.keys()).some(k => k.startsWith(REGION));
-    if (!left && await caches.has(MAP)) await (await caches.open(MAP)).delete(MAP_FILE);   // the KK map goes with the last region (the Sabah map has its own button)
+    for (const f of files) await caches.delete(REGION + f);   // maps are removed on the Offline resources page
+  }
+
+  // One map file, with real progress (bytes received)
+  async function downloadMap(map, onProgress) {
+    const res = await fetch(map.file, { cache: 'reload' });
+    if (!res.ok || res.status !== 200) throw new Error('HTTP ' + res.status + ' for ' + map.file);
+    const total = Number(res.headers.get('content-length')) || 0;
+    let blob;
+    if (res.body && res.body.getReader && total) {
+      const reader = res.body.getReader();
+      const parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        got += value.length;
+        onProgress?.(Math.min(got, total), total);
+      }
+      blob = new Blob(parts, { type: 'application/octet-stream' });
+    } else {
+      blob = await res.blob();
+    }
+    onProgress?.(1, 1);
+    await (await caches.open(MAP)).put(map.file, new Response(blob, {
+      status: 200, headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(blob.size) },
+    }));
+  }
+
+  async function removeMap(map) {
+    if (await caches.has(MAP)) await (await caches.open(MAP)).delete(map.file);
+  }
+
+  async function loadNetworks() {
+    const res = await fetch('Data/city.json');
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' for Data/city.json');
+    return (await res.json()).city || {};
   }
 
   // A button for one or more region files. `getFiles` may be a function so the choice can change.
@@ -207,60 +268,78 @@
     return wrap;
   }
 
-  // A button for one optional map file (for example the whole-Sabah map)
-  function mapButton(file, name) {
-    const wrap = document.createElement('span');
-    wrap.className = 'offline-wrap';
-    wrap.hidden = true;
-    if (!supported) return wrap;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'nav-btn offline-btn';
-    const note = document.createElement('span');
-    note.className = 'offline-note';
-    note.setAttribute('aria-live', 'polite');
-    wrap.append(btn, note);
-    let busy = false;
+  // ---- Offline mode: look at what is saved before switching it on (Android app) ----
+  const ACK_KEY = 'sabah-bus:offline-ack';
+  let viewing = () => [];
+  const readAck = () => { try { return JSON.parse(localStorage.getItem(ACK_KEY)) || []; } catch (e) { return []; } };
+  const writeAck = keys => { try { localStorage.setItem(ACK_KEY, JSON.stringify([...new Set([...readAck(), ...keys])])); } catch (e) { /* ignore */ } };
 
-    async function refresh() {
-      if (busy) return;
-      const saved = await mapSaved(file);
-      if (!saved && !(navigator.onLine && await mapAvailable(file))) { wrap.hidden = true; return; }
-      wrap.hidden = false;
-      btn.disabled = false;
-      btn.dataset.saved = saved ? '1' : '';
-      btn.textContent = saved ? `Remove ${name}` : `Save ${name}`;
-      btn.title = `The ${name} for use without internet. Optional; the Kota Kinabalu map is saved with each region already.`;
-      note.textContent = saved ? 'Saved on this phone' : '';
-      if (!saved) headSize(file).then(size => { if (!busy && !btn.dataset.saved && size) note.textContent = 'about ' + mb(size); });
+  async function missingNow() {
+    const out = [];
+    const maps = await loadMaps();
+    let anyMap = false;
+    for (const m of maps) if (await mapSaved(m.file)) anyMap = true;
+    if (!anyMap) { const am = await autoMap(); out.push({ key: 'map:' + am.id, label: am.name + ' map' }); }
+    const files = viewing();
+    if (files.length) {
+      const names = {};
+      try { Object.values(await loadNetworks()).flat().forEach(n => { names[n.fileName] = n.label; }); } catch (e) { /* use file names */ }
+      for (const f of files) if (!(await isSaved(f))) out.push({ key: 'net:' + f, label: (names[f] || f) + ' routes' });
     }
-
-    btn.addEventListener('click', async () => {
-      if (btn.dataset.saved) {
-        if (await caches.has(MAP)) await (await caches.open(MAP)).delete(file);
-        return refresh();
-      }
-      if (!navigator.onLine) { note.textContent = needInternet(); return; }
-      busy = true; btn.disabled = true; btn.textContent = 'Saving…'; note.textContent = 'this can take a minute';
-      try {
-        if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-        const res = await fetch(file, { cache: 'reload' });
-        if (!res.ok || res.status !== 200) throw new Error('HTTP ' + res.status + ' for ' + file);
-        await (await caches.open(MAP)).put(file, res);
-        busy = false;
-        await refresh();
-        note.textContent = 'Saved on this phone. Reload the page to use it.';
-      } catch (err) {
-        console.error('[sabah-bus] saving the map failed:', err);
-        try { if (await caches.has(MAP)) await (await caches.open(MAP)).delete(file); } catch (e) { /* ignore */ }
-        busy = false;
-        await refresh();
-        note.textContent = 'Could not save, try again';
-      }
-    });
-    refresh();
-    return wrap;
+    return out;
   }
 
-  window.offlineSaver = { supported, isSaved, button, mapButton, SABAH_FILE };
+  function showMissing(missing) {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'offline-check';
+    const style = '.offline-check{border:0;border-radius:12px;padding:20px;max-width:min(92vw,380px);box-shadow:0 8px 30px rgba(0,0,0,.3)}'
+      + '.offline-check::backdrop{background:rgba(0,0,0,.45)}.offline-check h2{font-size:1.05rem;margin-bottom:8px}'
+      + '.offline-check p{font-size:.92rem;line-height:1.45;margin-bottom:8px}.offline-check ul{margin:0 0 10px 18px;font-size:.92rem}'
+      + '.offline-check .oc-btns{display:flex;gap:10px;margin-top:12px}.offline-check button{flex:1;padding:10px;border-radius:8px;border:1.5px solid #1b4f8a;'
+      + 'background:#fff;color:#1b4f8a;font-weight:600;font-size:.92rem;cursor:pointer}.offline-check button.primary{background:#1b4f8a;color:#fff}';
+    const h = document.createElement('h2');
+    h.textContent = 'Not saved on this phone yet';
+    const p = document.createElement('p');
+    p.textContent = 'These are not available offline yet, so those parts will not work in Offline mode:';
+    const ul = document.createElement('ul');
+    missing.forEach(m => { const li = document.createElement('li'); li.textContent = m.label; ul.appendChild(li); });
+    const note = document.createElement('p');
+    note.textContent = navigator.onLine ? 'You can download them now.' : 'You are not connected, so they cannot be downloaded right now.';
+    const btns = document.createElement('div');
+    btns.className = 'oc-btns';
+    const cont = document.createElement('button');
+    cont.type = 'button';
+    cont.textContent = 'Continue anyway';
+    const dl = document.createElement('button');
+    dl.type = 'button';
+    dl.className = 'primary';
+    dl.textContent = 'Download';
+    btns.append(cont, dl);
+    const st = document.createElement('style');
+    st.textContent = style;
+    dlg.append(st, h, p, ul, note, btns);
+    document.body.appendChild(dlg);
+    const close = () => { dlg.close(); dlg.remove(); };
+    cont.addEventListener('click', () => { writeAck(missing.map(m => m.key)); close(); window.AndroidApp.setOfflineMode(true); });
+    dl.addEventListener('click', () => { close(); location.href = 'offline.html'; });
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    dlg.showModal();
+  }
+
+  // Called when the person turns Offline mode on. Nothing missing (or already waved through) = switch on without a question.
+  async function requestOffline() {
+    if (!window.AndroidApp?.setOfflineMode) return;
+    let missing = [];
+    try { if (supported) missing = await missingNow(); } catch (err) { console.warn('[sabah-bus] offline check failed:', err); }
+    const acked = readAck();
+    if (!missing.some(m => !acked.includes(m.key))) { window.AndroidApp.setOfflineMode(true); return; }
+    showMissing(missing);
+  }
+
+  window.offlineSaver = {
+    supported, isSaved, button, requestOffline,
+    setViewing(fn) { viewing = fn; },
+    api: { loadMaps, mapSaved, mapAvailable, headSize, downloadMap, removeMap, loadNetworks, estimate: f => estimate(f, { withMap: false }),
+      save: (f, cb) => save(f, cb, { withMap: false }), remove, mb, needInternet },
+  };
 })();

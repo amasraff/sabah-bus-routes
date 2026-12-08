@@ -13,9 +13,9 @@ const MAP = NS + 'map';
 const WAIT_MS = 3000;   // on a weak connection, use the saved copy after this long
 
 const SHELL_FILES = [
-  './', 'index.html', 'trip.html', 'manifest.webmanifest', 'Data/city.json',
+  './', 'index.html', 'trip.html', 'offline.html', 'manifest.webmanifest', 'Data/city.json', 'assets/maps/maps.json',
   'js/basemap.js', 'js/offline.js', 'js/gpx-pack.js', 'js/stops-order.js', 'js/script.js', 'js/search.js',
-  'js/qr.js', 'js/install.js', 'js/planner.js', 'js/trip.js',
+  'js/qr.js', 'js/install.js', 'js/planner.js', 'js/trip.js', 'js/offline-page.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/protomaps-leaflet.js',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
