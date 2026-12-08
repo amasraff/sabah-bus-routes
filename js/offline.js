@@ -83,6 +83,35 @@
     }
   }
 
+  // Refresh button in the header: loads the page, layout and code again. Downloaded maps and routes are kept.
+  (function () {
+    const header = document.querySelector('.site-header');
+    if (!header) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'refresh-btn';
+    btn.setAttribute('aria-label', 'Refresh the page');
+    btn.title = 'Refresh the page (your downloads are kept)';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      + '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
+    const st = document.createElement('style');
+    st.textContent = '.refresh-btn{flex:none;margin-left:auto;width:38px;height:38px;display:flex;align-items:center;justify-content:center;'
+      + 'border:1.5px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;cursor:pointer;padding:0}'
+      + '.refresh-btn:hover{background:rgba(255,255,255,.15)}.refresh-btn + .qr-btn,.refresh-btn + .back-link{margin-left:8px}';
+    document.head.appendChild(st);
+    btn.addEventListener('click', () => {
+      const offlineNow = !navigator.onLine || (window.AndroidApp && window.AndroidApp.offlineMode && window.AndroidApp.offlineMode());
+      // Without internet (or in Offline mode) only the screen is redrawn: the saved pages must stay
+      if (!supported || offlineNow) { location.reload(); return; }
+      location.href = location.pathname + '?refresh-app=1';
+    });
+    const qr = document.getElementById('qrBtn');
+    const back = header.querySelector('.back-link');
+    if (qr && qr.parentNode === header) { qr.before(btn); btn.style.order = getComputedStyle(qr).order; }
+    else if (back) back.before(btn);
+    else header.appendChild(btn);
+  })();
+
   if (supported) navigator.serviceWorker.register('sw.js').catch(err => console.warn('[sabah-bus] service worker failed:', err));
 
   const gpxPath = p => { const t = (p || '').trim(); return /^Data\/gpx\/(?!.*\.\.).+\.gpx$/i.test(t) ? t : null; };

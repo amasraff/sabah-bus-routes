@@ -110,6 +110,17 @@ async function dataRequest(request, regionFile) {
   return networkFirst(request, cacheName, { updateIfSaved: 'always' });
 }
 
+// Refresh: forget the saved pages and code and fetch them again. Downloaded maps, walking streets and routes are kept.
+async function refreshApp(url) {
+  self.registration.update().catch(() => {});   // look for a newer worker too
+  await caches.delete(SHELL);
+  const cache = await caches.open(SHELL);
+  await Promise.allSettled(SHELL_FILES.map(f => cache.add(new Request(f, { cache: 'reload' }))));
+  const clean = new URL(url);
+  clean.searchParams.delete('refresh-app');
+  return Response.redirect(clean.href, 302);
+}
+
 // Escape hatch: open the site with ?reset-offline to wipe every saved copy and this service worker.
 async function reset(url) {
   const keys = await caches.keys();
@@ -129,6 +140,7 @@ self.addEventListener('fetch', event => {
   // Whatever goes wrong in here, fall back to a plain network request: the site must never be worse off than without this file
   const safe = promise => promise.catch(() => fetch(request));
 
+  if (url.searchParams.has('refresh-app')) { event.respondWith(refreshApp(url.href).catch(() => fetch(request))); return; }
   if (url.searchParams.has('reset-offline')) { event.respondWith(reset(url.href).catch(() => fetch(request))); return; }
   if (url.pathname.endsWith('.pmtiles')) { event.respondWith(safe(mapRequest(request))); return; }
   if (url.pathname.startsWith(NS + 'Data/walk/')) { event.respondWith(safe(walkRequest(request))); return; }
