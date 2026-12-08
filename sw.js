@@ -10,12 +10,13 @@ const NS = new URL(self.registration.scope).pathname;   // keeps /beta/ and the 
 const SHELL = NS + 'shell';
 const REGION = NS + 'region:';
 const MAP = NS + 'map';
+const WALK = NS + 'walk';   // walking-streets files saved from the Offline resources page
 const WAIT_MS = 3000;   // on a weak connection, use the saved copy after this long
 
 const SHELL_FILES = [
   './', 'index.html', 'trip.html', 'offline.html', 'manifest.webmanifest', 'Data/city.json', 'assets/maps/maps.json',
   'js/basemap.js', 'js/offline.js', 'js/gpx-pack.js', 'js/stops-order.js', 'js/script.js', 'js/search.js',
-  'js/qr.js', 'js/install.js', 'js/planner.js', 'js/trip.js', 'js/offline-page.js',
+  'js/qr.js', 'js/install.js', 'js/planner.js', 'js/walk.js', 'js/trip.js', 'js/offline-page.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/protomaps-leaflet.js',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
@@ -97,6 +98,12 @@ async function mapRequest(request) {
   return fetch(request);
 }
 
+// Walking streets: used from the saved copy when there is no signal; a saved copy is refreshed whenever there is signal
+async function walkRequest(request) {
+  if (!(await caches.has(WALK))) return fetch(request);   // nothing saved: normal behaviour
+  return networkFirst(request, WALK, { updateIfSaved: true });
+}
+
 async function dataRequest(request, regionFile) {
   const cacheName = REGION + regionFile;
   if (!(await caches.has(cacheName))) return fetch(request);   // region not saved: normal behaviour
@@ -124,6 +131,7 @@ self.addEventListener('fetch', event => {
 
   if (url.searchParams.has('reset-offline')) { event.respondWith(reset(url.href).catch(() => fetch(request))); return; }
   if (url.pathname.endsWith('.pmtiles')) { event.respondWith(safe(mapRequest(request))); return; }
+  if (url.pathname.startsWith(NS + 'Data/walk/')) { event.respondWith(safe(walkRequest(request))); return; }
   const region = regionOf(url.pathname);
   if (region) { event.respondWith(safe(dataRequest(request, region))); return; }
   event.respondWith(safe(networkFirst(request, SHELL, { updateIfSaved: 'always' })));

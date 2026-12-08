@@ -494,10 +494,11 @@ public class MainActivity extends Activity {
                         updateTag = tag;
                         updateUrl = url;
                         updateStatus = "A new version (" + tag.replace("app-v", "") + ") is available.";
-                        if (!manual && prefs.getLong("skippedUpdate", 0) != latest) askToUpdate(tag, latest, url);
+                        showUpdateDot();
                     } else {
                         updateUrl = null;
                         updateStatus = "You have the newest version.";
+                        showUpdateDot();
                     }
                     refreshAbout();
                 });
@@ -510,13 +511,11 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private void askToUpdate(String tag, final long latest, final String url) {
-        new AlertDialog.Builder(this)
-                .setTitle("New app version")
-                .setMessage("Version " + tag.replace("app-v", "") + " is available. It downloads in the app, then Android asks you to tap Install.")
-                .setNegativeButton("Later", (d, w) -> prefs.edit().putLong("skippedUpdate", latest).apply())
-                .setPositiveButton("Update", (d, w) -> downloadAndInstall(url))
-                .show();
+    /** Tells the page whether to show the small dot on its menu button (no popup: the dot is the only signal). */
+    private void showUpdateDot() {
+        if (webView == null) return;
+        webView.evaluateJavascript("(window.offlineSaver&&window.offlineSaver.setUpdateDot)?(window.offlineSaver.setUpdateDot("
+                + (updateUrl != null) + "),'ok'):'no'", null);
     }
 
     private void downloadAndInstall(final String url) {
@@ -622,6 +621,7 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView view, String url) {
             setCacheMode(WebSettings.LOAD_DEFAULT);   // the one-off fresh load is done
+            showUpdateDot();
         }
 
         @Override
@@ -752,6 +752,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean offlineMode() {
             return offlineMode;
+        }
+
+        @JavascriptInterface
+        public boolean updateAvailable() {
+            return updateUrl != null;
         }
 
         @JavascriptInterface

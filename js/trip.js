@@ -19,6 +19,7 @@ const trip = {
   active: 'all',      // 'all' or an index into networks
   routeCache: {},     // network key -> promise of prepared routes
   geoCache: {},       // gpx path -> promise of { lines, stops }
+  walkers: {},        // walking-streets file -> promise of a walker (or null when it can't be loaded)
   from: null,
   to: null,
   picking: 'from',    // which point the next tap on the map sets
@@ -287,6 +288,28 @@ function locate() {
   );
 }
 
+// ─── Walking streets ──────────────────────────────────────────────────────────
+// The streets and paths of a town (Data/walk/<town>.json, listed in assets/maps/maps.json). Without them (not loaded, or the pins
+// are outside every listed town) the planner uses straight lines, as before.
+const FALLBACK_WALK = [{ id: 'kota-kinabalu', file: 'Data/walk/kota-kinabalu.json', bbox: [115.80, 5.65, 116.35, 6.25] }];
+async function getWalker(from, to) {
+  try {
+    if (!trip.walkList) {
+      trip.walkList = fetch('assets/maps/maps.json').then(r => (r.ok ? r.json() : {})).then(j => (Array.isArray(j.walk) ? j.walk : FALLBACK_WALK)).catch(() => FALLBACK_WALK);
+    }
+    const inside = (e, p) => p.lon >= e.bbox[0] && p.lat >= e.bbox[1] && p.lon <= e.bbox[2] && p.lat <= e.bbox[3];
+    const entry = (await trip.walkList).find(e => inside(e, from) && inside(e, to));
+    if (!entry || !window.walkStreets) return null;
+    if (!trip.walkers[entry.file]) {
+      trip.walkers[entry.file] = fetch(entry.file)
+        .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+        .then(data => window.walkStreets.create(data))
+        .catch(err => { console.warn('[sabah-bus] walking streets not loaded:', err); delete trip.walkers[entry.file]; return null; });
+    }
+    return await trip.walkers[entry.file];
+  } catch (err) { return null; }
+}
+
 // ─── Planning ─────────────────────────────────────────────────────────────────
 // The closest few stops to a point (one per spot, so same-place stops don't fill the list)
 function nearestStops(p, routes, count) {
@@ -312,12 +335,14 @@ async function replan() {
   if (!routes.length) { message('No routes with stops are available in this choice yet.'); return; }
 
   trip.routes = routes;
-  const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change, shortHops: trip.shortHops });
+  const walker = await getWalker(trip.from, trip.to);
+  if (request !== trip.request) return;
+  const trips = window.tripPlanner.planAlternatives(routes, trip.from, trip.to, trip.walk, { noChange: !trip.change, shortHops: trip.shortHops, walker });
   if (!trips.length) {
     // A pin is too far from every stop: offer the closest stops, whatever the walking distance
     const far = [['A', 'from'], ['B', 'to']].map(([n, w]) => [n, w, nearestStops(trip[w], routes, 4)]).filter(([, , list]) => list[0].metres > trip.walk);
     if (far.length) { showFar(far); return; }
-    if (!trip.change && window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk)) {
+    if (!trip.change && window.tripPlanner.plan(routes, trip.from, trip.to, trip.walk, { walker })) {
       message('No direct bus between A and B. Tick "Allow changing buses" to see trips with a change.');
       return;
     }
@@ -466,7 +491,7 @@ function renderTrip(result, box, selected) {
     if (leg.type === 'walk') {
       const target = i === last ? (trip.to?.name ? `B (${trip.to.name})` : 'B') : placeName(leg.to);
       li.textContent = `Walk ${distanceText(leg.metres)} to ${target}`;
-      path = [[leg.from.lat, leg.from.lon], [leg.to.lat, leg.to.lon]];
+      path = leg.path || [[leg.from.lat, leg.from.lon], [leg.to.lat, leg.to.lon]];   // along the streets when they are known
       if (selected) trip.layer.addLayer(L.polyline(path, { color: '#4b5563', weight: 4, dashArray: '2 8', interactive: false }));
     } else {
       const colour = TRIP_COLOURS[leg.b % TRIP_COLOURS.length];
