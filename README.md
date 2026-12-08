@@ -22,7 +22,7 @@ Scan the QR code to open [Sabah Bus Routes](https://amasraff.github.io/sabah-bus
 <img src="assets/site-qr.png" alt="QR code for the Sabah Bus Routes site" width="220">
 
 # License
-This is under personal license
+Free for non-commercial use, with credit. Road and map data comes from OpenStreetMap contributors (ODbL).
 
 # Acceptable Use
 I prohibit the use of any data found in this repo/site to take advantage, extort, or bring any harm to the well-being of the users as well as the public bus drivers. This small project are meant to help anyone who wanted to commute via public buses.
