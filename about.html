@@ -22,6 +22,8 @@
     .card ul { padding-left:20px; }
     .card li + li { margin-top:4px; }
     a { color:var(--blue); }
+    .card button { padding:9px 14px; border-radius:8px; border:1.5px solid var(--blue); background:var(--surface); color:var(--blue); font:inherit; font-weight:600; cursor:pointer; }
+    .card button.danger { border-color:#b91c1c; color:#b91c1c; }
   </style>
   <link rel="stylesheet" href="assets/theme.css">
 </head>
@@ -80,6 +82,14 @@
       </ul>
     </div>
 
+    <h2>If the site looks wrong or will not load</h2>
+    <div class="card">
+      <p><strong>Refresh app files</strong> loads the pages and layout again. Your downloaded maps, walking streets and routes are kept. The refresh button at the top of the routes list and the trip planner does the same.</p>
+      <p><button type="button" id="refreshBtn">Refresh app files</button></p>
+      <p><strong>Delete all saved data</strong> also deletes everything you downloaded for offline use (maps, walking streets, routes). You can download them again with internet. Use this only if refreshing did not help.</p>
+      <p><button type="button" id="wipeBtn" class="danger">Delete all saved data…</button></p>
+    </div>
+
     <h2>Links</h2>
     <div class="card">
       <ul>
@@ -91,6 +101,12 @@
     </main>
   <script>
     (function () {
+      document.getElementById('refreshBtn').addEventListener('click', function () { location.href = 'about.html?refresh-app=1'; });
+      document.getElementById('wipeBtn').addEventListener('click', function () {
+        if (confirm('Delete all saved data on this phone?\n\nThis removes the downloaded maps, walking streets and routes. You can download them again when you have internet.')) {
+          location.href = 'about.html?reset-offline=1';
+        }
+      });
       var cur = window.sabahTheme ? window.sabahTheme.get() : 'auto';
       document.querySelectorAll('#themeChoices input').forEach(function (r) {
         r.checked = r.value === cur;
