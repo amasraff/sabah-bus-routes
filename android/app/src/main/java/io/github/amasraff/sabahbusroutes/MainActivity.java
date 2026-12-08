@@ -249,6 +249,16 @@ public class MainActivity extends Activity {
     private String updateTag;
     private String updateUrl;
 
+    // Dark look when the phone is in dark mode (read each time a screen is built, so a change in settings shows next time)
+    private boolean dark() {
+        return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+    private int panelColor() { return dark() ? 0xFF10141C : Color.WHITE; }
+    private int ink() { return dark() ? 0xFFE6EAF2 : 0xFF222222; }
+    private int inkSoft() { return dark() ? 0xFF9AA7BD : 0xFF666666; }
+    private int lineColor() { return dark() ? 0xFF2E384D : 0xFFE3E3E3; }
+
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
@@ -266,7 +276,7 @@ public class MainActivity extends Activity {
     private void buildPanel() {
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(Color.WHITE);
+        panel.setBackgroundColor(panelColor());
         panel.setClickable(true);   // taps must not reach the page underneath
         panel.setVisibility(View.GONE);
 
@@ -293,6 +303,7 @@ public class MainActivity extends Activity {
     private void openPanel(String title) {
         panelTitle.setText(title);
         panelBody.removeAllViews();
+        panel.setBackgroundColor(panelColor());
         panel.setVisibility(View.VISIBLE);
     }
 
@@ -311,12 +322,12 @@ public class MainActivity extends Activity {
         if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
             row.setBackgroundResource(tv.resourceId);
         }
-        row.addView(label(title, 17, 0xFF222222, false));
-        if (subtitle != null) row.addView(label(subtitle, 13, 0xFF666666, false));
+        row.addView(label(title, 17, ink(), false));
+        if (subtitle != null) row.addView(label(subtitle, 13, inkSoft(), false));
         row.setOnClickListener(v -> action.run());
         panelBody.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         View line = new View(this);
-        line.setBackgroundColor(0xFFE3E3E3);
+        line.setBackgroundColor(lineColor());
         panelBody.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
     }
 
@@ -363,12 +374,12 @@ public class MainActivity extends Activity {
     private void showAbout() {
         aboutOpen = true;
         openPanel("About");
-        addText(label("Sabah Bus Routes", 24, 0xFF222222, true));
+        addText(label("Sabah Bus Routes", 24, ink(), true));
         addText(label("App version " + versionName() + " (build " + installedVersionCode() + ")  \u2022  "
-                + (isBeta() ? "Beta" : "Stable") + " site", 14, 0xFF666666, false));
+                + (isBeta() ? "Beta" : "Stable") + " site", 14, inkSoft(), false));
         addText(label("A community guide to bus routes in Kota Kinabalu. This app shows the website and keeps the "
                 + "routes you save for offline use. Routes are made by volunteers and may differ from the real ones.",
-                15, 0xFF222222, false));
+                15, ink(), false));
         addRow("Project page on GitHub", REPO_URL, () -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)));
@@ -376,7 +387,7 @@ public class MainActivity extends Activity {
                 toast("No app can open this link");
             }
         });
-        aboutStatus = label(updateStatus, 15, 0xFF222222, false);
+        aboutStatus = label(updateStatus, 15, ink(), false);
         addText(aboutStatus);
         aboutUpdateBtn = addButton("Update now", v -> {
             if (updateUrl != null) downloadAndInstall(updateUrl);
@@ -583,8 +594,8 @@ public class MainActivity extends Activity {
     }
 
     private void showProblem(WebView view, String title, String detail) {
-        String html = "<html><head><meta name='viewport' content='width=device-width, initial-scale=1'></head>"
-                + "<body style='font-family:sans-serif;padding:24px;color:#222'>"
+        String html = "<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>a{color:#5b9bea}</style></head>"
+                + "<body style='font-family:sans-serif;padding:24px;background:" + (dark() ? "#10141c" : "#fff") + ";color:" + (dark() ? "#e6eaf2" : "#222") + "'>"
                 + "<h2>" + title + "</h2><p>" + detail + "</p>"
                 + "<p><a href='" + siteUrl() + "'>Try again</a></p>"
                 + "<p><a href='app-menu://open'>Menu (reset saved data, switch version)</a></p></body></html>";
