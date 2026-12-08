@@ -1,5 +1,5 @@
 {
-  "note": "Offline map files. bbox is [west, south, east, north]. 'auto' marks the small map that is saved together with the first saved network. Add a town by dropping its .pmtiles in assets/maps/regions/<town>/ and adding a line here.",
+  "note": "Offline map files (and walking-street files under walk). bbox is [west, south, east, north]. 'auto' marks the small map that is saved together with the first saved network. Add a town by dropping its .pmtiles in assets/maps/regions/<town>/ and adding a line here.",
   "maps": [
     {
       "id": "kota-kinabalu",
@@ -15,6 +15,14 @@
       "file": "assets/maps/sabah/sabah.pmtiles",
       "bbox": [115.0, 4.0, 119.3, 7.4],
       "maxZoom": 14
+    }
+  ],
+  "walk": [
+    {
+      "id": "kota-kinabalu",
+      "name": "Kota Kinabalu",
+      "file": "Data/walk/kota-kinabalu.json",
+      "bbox": [115.80, 5.65, 116.35, 6.25]
     }
   ]
 }

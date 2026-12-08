@@ -9,18 +9,20 @@
     { id: 'kota-kinabalu', name: 'Kota Kinabalu', file: 'assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles', bbox: [115.80, 5.65, 116.35, 6.25], maxZoom: 15, auto: true },
     { id: 'sabah', name: 'Whole Sabah', file: 'assets/maps/sabah/sabah.pmtiles', bbox: [115.0, 4.0, 119.3, 7.4], maxZoom: 14 },
   ];
-  let mapsPromise = null;
-  function loadMaps() {
-    if (!mapsPromise) {
-      mapsPromise = fetch(MAPS_JSON).then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
-        .then(j => (Array.isArray(j.maps) && j.maps.length ? j.maps : FALLBACK_MAPS)).catch(() => FALLBACK_MAPS);
-    }
-    return mapsPromise;
-  }
+  const FALLBACK_WALK = [{ id: 'kota-kinabalu', name: 'Kota Kinabalu', file: 'Data/walk/kota-kinabalu.json' }];
+  let listPromise = null;
+  const loadList = () => {
+    if (!listPromise) listPromise = fetch(MAPS_JSON).then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))).catch(() => ({}));
+    return listPromise;
+  };
+  const loadMaps = () => loadList().then(j => (Array.isArray(j.maps) && j.maps.length ? j.maps : FALLBACK_MAPS));
+  // Walking-street files (Data/walk/<town>.json): the planner follows real streets with them
+  const loadWalk = () => loadList().then(j => (Array.isArray(j.walk) ? j.walk : FALLBACK_WALK));
   const autoMap = async () => { const list = await loadMaps(); return list.find(m => m.auto) || list[0]; };
   const NS = new URL('./', location.href).pathname;     // same value sw.js uses
   const REGION = NS + 'region:';
   const MAP = NS + 'map';
+  const WALK = NS + 'walk';
   const supported = 'serviceWorker' in navigator && 'caches' in window;
 
   // Map files moved into assets/maps/ on 7 Dec: forget copies saved under the old names
@@ -38,7 +40,9 @@
     if (header && window.AndroidApp?.showMenu) {
       const style = document.createElement('style');
       style.textContent = '.app-menu-btn{flex:none;margin-left:auto;background:none;border:0;color:#fff;font-size:26px;line-height:1;padding:4px 8px;cursor:pointer}'
-        + '.site-header .qr-btn + .app-menu-btn{margin-left:0}';
+        + '.site-header .qr-btn + .app-menu-btn{margin-left:0}'
+        + '.app-menu-btn{position:relative}.app-menu-btn.has-update::after{content:"";position:absolute;top:3px;right:4px;width:10px;height:10px;'
+        + 'border-radius:50%;background:#ef4444;border:2px solid #1d4ed8}';
       document.head.appendChild(style);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -46,6 +50,10 @@
       btn.textContent = '\u22EE';
       btn.setAttribute('aria-label', 'App menu');
       btn.addEventListener('click', () => window.AndroidApp.showMenu());
+      // Small red dot when a newer app version exists (the app calls setUpdateDot after its daily check)
+      const dot = on => { btn.classList.toggle('has-update', !!on); btn.setAttribute('aria-label', on ? 'App menu (app update available)' : 'App menu'); };
+      window.__setUpdateDot = dot;
+      try { if (window.AndroidApp.updateAvailable) dot(window.AndroidApp.updateAvailable()); } catch (e) {}
       const qr = document.getElementById('qrBtn');
       let anchor = qr;
       // Offline mode switch: an icon next to the QR button that shows the current mode and flips it when tapped
@@ -89,6 +97,19 @@
   async function mapSaved(file) {
     if (!(await caches.has(MAP))) return false;
     return !!(await (await caches.open(MAP)).match(file));
+  }
+
+  async function walkSaved(file) {
+    if (!(await caches.has(WALK))) return false;
+    return !!(await (await caches.open(WALK)).match(file));
+  }
+  async function downloadWalk(w) {
+    const res = await fetch(w.file, { cache: 'reload' });
+    if (!res.ok || res.status !== 200) throw new Error('HTTP ' + res.status + ' for ' + w.file);
+    await (await caches.open(WALK)).put(w.file, res);
+  }
+  async function removeWalk(w) {
+    if (await caches.has(WALK)) await (await caches.open(WALK)).delete(w.file);
   }
 
   async function isSaved(file) { return supported && caches.has(REGION + file); }
@@ -282,6 +303,7 @@
     if (!anyMap) { const am = await autoMap(); out.push({ key: 'map:' + am.id, label: am.name + ' map' }); }
     const files = viewing();
     if (files.length) {
+      for (const w of await loadWalk()) if (!(await walkSaved(w.file))) out.push({ key: 'walk:' + w.id, label: w.name + ' walking streets' });
       const names = {};
       try { Object.values(await loadNetworks()).flat().forEach(n => { names[n.fileName] = n.label; }); } catch (e) { /* use file names */ }
       for (const f of files) if (!(await isSaved(f))) out.push({ key: 'net:' + f, label: (names[f] || f) + ' routes' });
@@ -339,7 +361,8 @@
   window.offlineSaver = {
     supported, isSaved, button, requestOffline,
     setViewing(fn) { viewing = fn; },
-    api: { loadMaps, mapSaved, mapAvailable, headSize, downloadMap, removeMap, loadNetworks, estimate: f => estimate(f, { withMap: false }),
+    setUpdateDot(on) { window.__setUpdateDot?.(on); },
+    api: { loadWalk, walkSaved, downloadWalk, removeWalk, loadMaps, mapSaved, mapAvailable, headSize, downloadMap, removeMap, loadNetworks, estimate: f => estimate(f, { withMap: false }),
       save: (f, cb) => save(f, cb, { withMap: false }), remove, mb, needInternet },
   };
 })();

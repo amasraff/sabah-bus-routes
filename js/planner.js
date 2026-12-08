@@ -18,6 +18,7 @@
   const MAX_CHANGES = 2;       // trips with more changes of bus than this are only shown when nothing simpler exists
   const FLAG_SPACING = 100;    // metres between roadside points
   const FLAG_TOL = 30;         // metres: roadside points this close to the closest one count as the same place (the road's other side)
+  const CHANGE_WALK_MAX = 1200;   // metres: walking between two buses is searched along streets up to this far (keeps planning quick)
   const HUB_RADIUS = 60;       // metres: a roadside point this close to a bus stop is that stop
 
   const orderStops = root.orderStops || (typeof require === 'function' ? require('./stops-order.js').orderStops : null);
@@ -115,7 +116,13 @@
     const ban = opts.ban || new Set();   // route numbers that may not be used
     const noChange = !!opts.noChange;     // true: direct trips only
     const minLeg = opts.shortHops ? 0 : MIN_LEG;   // shortHops: allow rides under 1.5 km (e.g. for heavy bags)
-    const direct = metres(from, to);
+    // Walking distances: along streets when a walker (js/walk.js) is given, else straight lines. Infinity = too far / no way.
+    const walker = opts.walker || null;
+    const wd = (p, q, limit) => {
+      if (!walker) return metres(p, q);
+      return metres(p, q) > limit ? Infinity : walker.walk(p, q, limit);
+    };
+    const direct = wd(to, from, walk);
     const nodes = new Map();           // key -> { cost, prev, info }
     const heap = [];                   // binary heap of [cost, key]
     const hubs = hubsOf(routes);
@@ -156,13 +163,13 @@
 
     // The first and last walk go to a bus's closest stop to A or B (stops at the same spot count as one), never to a
     // farther stop to save riding. The walking limit is firm, except that this closest stop may be up to twice as far.
-    const closest = (p) => routes.map(r => Math.min(...r.stops.map(s => metres(p, s))));
+    const closest = (p) => routes.map(r => Math.min(...r.stops.map(s => wd(p, s, walk * 2))));
     const nearA = closest(from), nearB = closest(to);
     const canWalk = (d, near, b) => d <= near + (routes[b].flag ? FLAG_TOL : SAME_SPOT) && d <= walk * 2;
 
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
-      const d = metres(from, s);
+      const d = wd(from, s, walk * 2);
       if (!ban.has(b) && canWalk(d, nearA[b], b)) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d }, [b], i);
     }));
 
@@ -183,7 +190,7 @@
 
       if (f === 0) {
         // Get off here and walk to B
-        const dEnd = metres(r.stops[i], to);
+        const dEnd = wd(to, r.stops[i], walk * 2);
         const rideLen = rideMetres(r, node.rideFrom, i);
         const longEnough = rideLen >= minLeg;   // a short ride is only fine when it is the whole trip
         if (canWalk(dEnd, nearB[b], b) && (longEnough || node.used.length === 1)) {
@@ -197,7 +204,7 @@
             routes.forEach((r2, b2) => {
               if (b2 === b || ban.has(b2) || r2.flag || node.used.includes(b2)) return;
               r2.stops.forEach((s2, i2) => {
-                const d = metres(r.stops[i], s2);
+                const d = wd(r.stops[i], s2, Math.min(walk, CHANGE_WALK_MAX));
                 if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d }, [...node.used, b2], i2);
               });
             });
@@ -217,7 +224,8 @@
     const walkCost = direct <= walk ? WALK_COST * direct : Infinity;
     if (!best && walkCost === Infinity) return null;
     if (walkCost <= (best ? best.cost : Infinity)) {
-      return { walkOnly: true, cost: walkCost, legs: [{ type: 'walk', from, to, metres: direct }], minutes: Math.round(direct / WALK_M_PER_MIN) };
+      const line = walker ? walker.path(from, to, walk + 10) : null;
+      return { walkOnly: true, cost: walkCost, legs: [{ type: 'walk', from, to, metres: direct, ...(line ? { path: line } : {}) }], minutes: Math.round(direct / WALK_M_PER_MIN) };
     }
 
     // Rebuild the trip from the end back to the start
@@ -245,6 +253,18 @@
     flush();
     legs.push({ type: 'walk', from: routes[legs[legs.length - 1].b].stops[legs[legs.length - 1].to], to, metres: best.dEnd });
 
+    if (walker) {
+      // The real walking line of each walk, where the streets are known (the straight line is drawn otherwise)
+      legs.forEach((leg, n) => {
+        if (leg.type !== 'walk') return;
+        const lim = Math.max(walk * 2, leg.metres) + 10;
+        let line = null;
+        if (n === legs.length - 1) { line = walker.path(to, leg.from, lim); if (line) line.reverse(); }
+        else if (n === 0) line = walker.path(from, leg.to, lim);
+        else line = walker.path(leg.from, leg.to, Math.max(Math.min(walk, CHANGE_WALK_MAX), leg.metres) + 10);
+        if (line) leg.path = line;
+      });
+    }
     for (const leg of legs) {
       if (leg.type !== 'ride') continue;
       const r = routes[leg.b];

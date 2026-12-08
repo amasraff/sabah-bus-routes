@@ -7,6 +7,7 @@
   const api = saver && saver.api;
   const mapsBox = document.getElementById('maps');
   const netBox = document.getElementById('networks');
+  const walkBox = document.getElementById('walking');
   const banner = document.getElementById('banner');
 
   if (!saver || !saver.supported) {
@@ -108,6 +109,22 @@
       }
     } catch (err) {
       mapsBox.textContent = 'Could not load the list of maps.';
+    }
+
+    try {
+      const walks = await api.loadWalk();
+      walkBox.textContent = '';
+      for (const w of walks) {
+        row(walkBox, w.name + ' walking streets', {
+          isSaved: () => api.walkSaved(w.file),
+          size: () => api.headSize(w.file),
+          download: async cb => { cb(0, 1); await api.downloadWalk(w); cb(1, 1); },
+          remove: () => api.removeWalk(w),
+          progressText: () => 'Downloading',
+        });
+      }
+    } catch (err) {
+      walkBox.textContent = 'Could not load the list of walking streets.';
     }
 
     try {
