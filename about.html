@@ -34,14 +34,7 @@
   </header>
   <main>
     <h2>Appearance</h2>
-    <div class="card">
-      <p>Look of the site and app (saved on this phone):</p>
-      <p id="themeChoices" role="radiogroup" aria-label="Appearance">
-        <label><input type="radio" name="theme" value="auto"> Automatic (follows the phone)</label><br>
-        <label><input type="radio" name="theme" value="light"> Light</label><br>
-        <label><input type="radio" name="theme" value="dark"> Dark</label>
-      </p>
-    </div>
+    <div class="card"><p><a href="appearance.html">Dark and light look, and the map look</a></p></div>
 
     <h2>This project</h2>
     <div class="card">
@@ -106,11 +99,6 @@
         if (confirm('Delete all saved data on this phone?\n\nThis removes the downloaded maps, walking streets and routes. You can download them again when you have internet.')) {
           location.href = 'about.html?reset-offline=1';
         }
-      });
-      var cur = window.sabahTheme ? window.sabahTheme.get() : 'auto';
-      document.querySelectorAll('#themeChoices input').forEach(function (r) {
-        r.checked = r.value === cur;
-        r.addEventListener('change', function () { if (r.checked && window.sabahTheme) window.sabahTheme.set(r.value); });
       });
     })();
   </script>

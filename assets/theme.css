@@ -44,5 +44,5 @@
 :root[data-theme="dark"] .leaflet-control-attribution { background: rgba(26,32,48,.8); color: var(--muted); }
 :root[data-theme="dark"] .leaflet-control-attribution a { color: var(--blue); }
 /* The map itself: its tiles are turned dark (works for the online tiles and the offline map file) */
-:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
+:root[data-map="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
 :root[data-theme="dark"] .offline-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }

@@ -14,7 +14,7 @@ const WALK = NS + 'walk';   // walking-streets files saved from the Offline reso
 const WAIT_MS = 3000;   // on a weak connection, use the saved copy after this long
 
 const SHELL_FILES = [
-  './', 'index.html', 'trip.html', 'offline.html', 'about.html', 'js/theme.js', 'assets/theme.css', 'manifest.webmanifest', 'Data/city.json', 'assets/maps/maps.json',
+  './', 'index.html', 'trip.html', 'offline.html', 'about.html', 'appearance.html', 'js/theme.js', 'assets/theme.css', 'manifest.webmanifest', 'Data/city.json', 'assets/maps/maps.json',
   'js/basemap.js', 'js/offline.js', 'js/gpx-pack.js', 'js/stops-order.js', 'js/script.js', 'js/search.js',
   'js/qr.js', 'js/install.js', 'js/planner.js', 'js/walk.js', 'js/trip.js', 'js/offline-page.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/protomaps-leaflet.js',
