@@ -229,6 +229,7 @@ public class MainActivity extends Activity {
     private void toggleOfflineMode() {
         if (offlineMode) {
             setOfflineMode(false);
+            if (panel.getVisibility() == View.VISIBLE) refreshOpenPanel();   // stay where you were (Menu or About)
             return;
         }
         closePanel();
@@ -241,7 +242,7 @@ public class MainActivity extends Activity {
         offlineMode = on;
         prefs.edit().putBoolean("offline", on).apply();
         applyNetworkMode();
-        closePanel();
+        if (panel.getVisibility() != View.VISIBLE) closePanel();   // a menu screen stays open: its switch just changes
         toast(on ? "Offline mode on: only saved routes and maps are used" : "Offline mode off: refreshing the site");
         loadFresh();
     }
@@ -312,7 +313,14 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> onBackPressed());
         panelTitle = label("", 19, Color.WHITE, true);
         bar.addView(back);
-        bar.addView(panelTitle);
+        bar.addView(panelTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // Offline mode switch that stays in every menu screen (Menu, About)
+        offlinePill = label("", 13, Color.WHITE, true);
+        offlinePill.setPadding(dp(12), dp(6), dp(12), dp(6));
+        offlinePill.setOnClickListener(v -> toggleOfflineMode());
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillLp.setMargins(dp(4), 0, dp(12), 0);
+        bar.addView(offlinePill, pillLp);
 
         ScrollView scroll = new ScrollView(this);
         panelBody = new LinearLayout(this);
@@ -323,7 +331,28 @@ public class MainActivity extends Activity {
         panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
+    private TextView offlinePill;
+
+    /** The Offline mode switch in the panel bar: amber when on, outlined when off. */
+    private void updateOfflinePill() {
+        if (offlinePill == null) return;
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(dp(16));
+        if (offlineMode) {
+            g.setColor(0xFFF59E0B);
+            offlinePill.setTextColor(0xFF1F2937);
+            offlinePill.setText("Offline mode: ON");
+        } else {
+            g.setColor(0x33FFFFFF);
+            g.setStroke(dp(1), 0xB3FFFFFF);
+            offlinePill.setTextColor(Color.WHITE);
+            offlinePill.setText("Offline mode: OFF");
+        }
+        offlinePill.setBackground(g);
+    }
+
     private void openPanel(String title) {
+        updateOfflinePill();
         panelTitle.setText(title);
         panelBody.removeAllViews();
         panel.setBackgroundColor(panelColor());
@@ -373,6 +402,11 @@ public class MainActivity extends Activity {
     }
 
     /** The website shows a small menu button in its header (inside this app only) that calls this. */
+    /** Draws the screen that is open again (after the Offline mode switch changed). */
+    private void refreshOpenPanel() {
+        if (aboutOpen) showAbout(); else showMenu();
+    }
+
     private void showMenu() {
         aboutOpen = false;
         aboutStatus = null;
@@ -504,13 +538,8 @@ public class MainActivity extends Activity {
 
     /** Looks at the newest release on GitHub. The release number is the app's version code. */
     private void checkForUpdate(final boolean manual) {
-        if (offlineMode) {
-            if (manual) {
-                updateStatus = "Offline mode is on. Turn it off in the menu to check for updates.";
-                refreshAbout();
-            }
-            return;
-        }
+        // The daily check stays quiet in Offline mode; tapping "Check for updates" always works (it only reads a few KB)
+        if (offlineMode && !manual) return;
         if (manual) {
             updateStatus = "Checking\u2026";
             refreshAbout();
@@ -565,7 +594,17 @@ public class MainActivity extends Activity {
     }
 
     private void downloadAndInstall(final String url) {
-        if (offlineMode) { toast("Offline mode is on. Turn it off to download the update."); return; }
+        if (!offlineMode) { doDownloadAndInstall(url); return; }
+        // Offline mode is on: ask before using the internet for this one download (Offline mode itself stays on)
+        new AlertDialog.Builder(this)
+                .setTitle("Offline mode is on")
+                .setMessage("Download the update anyway? It is about 50 KB and Offline mode stays on.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Download", (d, w) -> doDownloadAndInstall(url))
+                .show();
+    }
+
+    private void doDownloadAndInstall(final String url) {
         toast("Downloading the update…");
         new Thread(() -> {
             PackageInstaller installer = getPackageManager().getPackageInstaller();
