@@ -385,6 +385,15 @@ public class MainActivity extends Activity {
                 this::toggleOfflineMode);
         addRow("Offline resources", "Download maps and routes for use without internet", () -> openMenuPage("offline.html"));
         addRow("Appearance", "Dark or light screen, and the map look", () -> openMenuPage("appearance.html"));
+        addRow("Support this project", "Optional donation QR", () -> openMenuPage("support.html"));
+        addRow("Contribute a route", "Add or correct a route on GitHub (opens the browser)", () -> {
+            if (offlineMode) { toast("Offline mode is on. Turn it off to open this."); return; }
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL + "/issues/new/choose")));
+            } catch (Exception e) {
+                toast("No app can open this link");
+            }
+        });
         addRow("Credits and notes", "Route status, notes, credits and licence", () -> openMenuPage("about.html"));
         addRow("Fix problems", "Refresh the app files, or delete saved data", () -> openMenuPage("troubleshoot.html"));
         addRow(isBeta() ? "Site version: Beta" : "Site version: Stable",
