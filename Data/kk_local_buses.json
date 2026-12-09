@@ -80,7 +80,7 @@
             "uid": "004",
             "busName": "4A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/4_kk_inanam.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_4_inanam.gpx",
             "towards": [
                 {
                     "destination": "Inanam",
@@ -112,7 +112,7 @@
             "uid": "005",
             "busName": "4B",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/4_kk_inanam.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_4_inanam.gpx",
             "towards": [
                 {
                     "destination": "Inanam",
@@ -144,7 +144,7 @@
             "uid": "006",
             "busName": "5A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/5_kk_menggatal.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_5_menggatal.gpx",
             "towards": [
                 {
                     "destination": "Menggatal",
@@ -178,7 +178,7 @@
             "uid": "007",
             "busName": "6B",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/6b_kk_sepanggar.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_6b_sepanggar.gpx",
             "towards": [
                 {
                     "destination": "Sepanggar",
@@ -217,7 +217,7 @@
             "uid": "008",
             "busName": "7C",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/7c_kk_telipok_ria.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_7c_telipok_ria.gpx",
             "towards": [
                 {
                     "destination": "Telipok Ria",
@@ -253,7 +253,7 @@
             "uid": "009",
             "busName": "8A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/8_kk_tuaran.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_8_tuaran.gpx",
             "towards": [
                 {
                     "destination": "Tuaran",
@@ -291,7 +291,7 @@
             "uid": "010",
             "busName": "8B",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/8_kk_tuaran.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_8_tuaran.gpx",
             "towards": [
                 {
                     "destination": "Tuaran",
@@ -329,7 +329,7 @@
             "uid": "011",
             "busName": "10A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/10_kk_tamparuli.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_10_tamparuli.gpx",
             "towards": [
                 {
                     "destination": "Tamparuli",
@@ -402,7 +402,7 @@
             "uid": "014",
             "busName": "12A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/12_kk_beverly_hills.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_12_beverly_hills.gpx",
             "towards": [
                 {
                     "destination": "Beverly Hills",
@@ -434,7 +434,7 @@
             "uid": "015",
             "busName": "12B",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/12_kk_beverly_hills.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_12_beverly_hills.gpx",
             "towards": [
                 {
                     "destination": "Beverly Hills",
@@ -517,7 +517,7 @@
                 {
                     "destination": "Penampang",
                     "route": "https://maps.app.goo.gl/6ntpuH3Y1KsUawqY7",
-                    "gpx": "Data/gpx/kk_local_buses/13a_kk_penampang.gpx",
+                    "gpx": "Data/gpx/kk_local_buses/kk_local_13a_penampang.gpx",
                     "notes": "partial"
                 },
                 {
@@ -650,7 +650,7 @@
             "uid": "024",
             "busName": "18A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/18_kk_putatan.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_18_putatan.gpx",
             "towards": [
                 {
                     "destination": "Putatan",
@@ -677,7 +677,7 @@
             "uid": "025",
             "busName": "18C",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/18_kk_putatan.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_18_putatan.gpx",
             "towards": [
                 {
                     "destination": "Putatan",
@@ -750,7 +750,7 @@
             "uid": "028",
             "busName": "20A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/20_kk_kinarut.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_20_kinarut.gpx",
             "towards": [
                 {
                     "destination": "Kinarut",
@@ -777,7 +777,7 @@
             "uid": "029",
             "busName": "21A",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/21_kk_papar.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_21_papar.gpx",
             "towards": [
                 {
                     "destination": "Papar",
@@ -804,7 +804,7 @@
             "uid": "030",
             "busName": "21B",
             "operator": "",
-            "gpx": "Data/gpx/kk_local_buses/21_kk_papar.gpx",
+            "gpx": "Data/gpx/kk_local_buses/kk_local_21_papar.gpx",
             "towards": [
                 {
                     "destination": "Papar",

@@ -232,10 +232,50 @@ public class MainActivity extends Activity {
             if (panel.getVisibility() == View.VISIBLE) refreshOpenPanel();   // stay where you were (Menu or About)
             return;
         }
+        if (panel.getVisibility() == View.VISIBLE) {   // from a menu screen: ask here, stay on this screen
+            webView.evaluateJavascript(
+                    "(window.offlineSaver&&window.offlineSaver.checkForApp)?(window.offlineSaver.checkForApp(),'ok'):'no'",
+                    value -> { if (value == null || !value.contains("ok")) turnOnFromPanel(); });
+            return;
+        }
         closePanel();
         webView.evaluateJavascript(
                 "(window.offlineSaver&&window.offlineSaver.requestOffline)?(window.offlineSaver.requestOffline(),'ok'):'no'",
                 value -> { if (value == null || !value.contains("ok")) setOfflineMode(true); });
+    }
+
+    private void turnOnFromPanel() {
+        setOfflineMode(true);
+        if (panel.getVisibility() == View.VISIBLE) refreshOpenPanel();
+    }
+
+    /** The page found things that are not saved: ask here, on top of the menu screen. */
+    private void askAboutMissing(String json) {
+        final StringBuilder list = new StringBuilder();
+        final JSONArray keys = new JSONArray();
+        try {
+            JSONArray arr = new JSONArray(json);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                keys.put(o.getString("key"));
+                list.append("\n\u2022 ").append(o.getString("label"));
+            }
+        } catch (Exception e) {
+            turnOnFromPanel();
+            return;
+        }
+        if (keys.length() == 0) { turnOnFromPanel(); return; }
+        final String ackJs = "window.offlineSaver&&window.offlineSaver.ackKeys&&window.offlineSaver.ackKeys(" + keys + ")";
+        new AlertDialog.Builder(this)
+                .setTitle("Not saved on this phone yet")
+                .setMessage("These are not available offline yet, so those parts will not work in Offline mode:" + list)
+                .setNeutralButton("Cancel", null)
+                .setNegativeButton("Continue anyway", (d, w) -> {
+                    webView.evaluateJavascript(ackJs, null);
+                    turnOnFromPanel();
+                })
+                .setPositiveButton("Download", (d, w) -> openMenuPage("offline.html"))
+                .show();
     }
 
     private void setOfflineMode(boolean on) {
@@ -855,6 +895,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean updateAvailable() {
             return updateUrl != null;
+        }
+
+        @JavascriptInterface
+        public void offlineCheckResult(final String json) {
+            runOnUiThread(() -> MainActivity.this.askAboutMissing(json));
         }
 
         @JavascriptInterface
