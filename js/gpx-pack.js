@@ -82,7 +82,7 @@ async function downloadGpxPack(regionName, paths) {
   }
   files.push({ name: 'README.txt', data: enc.encode(GPX_PACK_NOTE) });
 
-  const slug = String(regionName).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'routes';
+  const slug = String(regionName).toLowerCase().replace(/\./g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'routes';
   const blob = makeZip(files);
   const fileName = slug + '_gpx.zip';
 

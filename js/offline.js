@@ -391,8 +391,22 @@
     showMissing(missing);
   }
 
+  // Used by the app's own Menu screen: it shows the question itself, so the person never leaves the menu.
+  async function checkForApp() {
+    if (!window.AndroidApp?.offlineCheckResult) return;
+    let list = [];
+    try {
+      if (supported) {
+        const acked = readAck();
+        list = (await missingNow()).filter(m => !acked.includes(m.key));
+      }
+    } catch (err) { console.warn('[sabah-bus] offline check failed:', err); }
+    window.AndroidApp.offlineCheckResult(JSON.stringify(list));
+  }
+
   window.offlineSaver = {
-    supported, isSaved, button, requestOffline,
+    supported, isSaved, button, requestOffline, checkForApp,
+    ackKeys(keys) { writeAck(keys); },
     setViewing(fn) { viewing = fn; },
     setUpdateDot(on) { window.__setUpdateDot?.(on); },
     api: { loadWalk, walkSaved, downloadWalk, removeWalk, loadMaps, mapSaved, mapAvailable, headSize, downloadMap, removeMap, loadNetworks, estimate: f => estimate(f, { withMap: false }),
