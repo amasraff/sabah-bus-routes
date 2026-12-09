@@ -98,6 +98,10 @@
     st.textContent = '.refresh-btn{flex:none;margin-left:auto;width:38px;height:38px;display:flex;align-items:center;justify-content:center;'
       + 'border:1.5px solid rgba(255,255,255,.45);border-radius:8px;background:transparent;cursor:pointer;padding:0}'
       + '.refresh-btn:hover{background:rgba(255,255,255,.15)}.refresh-btn + .qr-btn,.refresh-btn + .back-link{margin-left:8px}';
+    // Narrow phones: smaller buttons and no logo, so the title is not squeezed by the icons
+    st.textContent += '@media (max-width:480px){.site-header{gap:8px}.site-header>svg{display:none}.site-header h1{white-space:nowrap}'
+      + '.site-header .refresh-btn,.site-header .qr-btn,.site-header .app-offline-btn{width:34px;height:34px}'
+      + '.site-header .app-menu-btn{width:34px;font-size:24px}}';
     document.head.appendChild(st);
     btn.addEventListener('click', () => {
       const offlineNow = !navigator.onLine || (window.AndroidApp && window.AndroidApp.offlineMode && window.AndroidApp.offlineMode());

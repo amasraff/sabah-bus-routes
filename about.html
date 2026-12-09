@@ -75,32 +75,16 @@
       </ul>
     </div>
 
-    <h2>If the site looks wrong or will not load</h2>
-    <div class="card">
-      <p><strong>Refresh app files</strong> loads the pages and layout again. Your downloaded maps, walking streets and routes are kept. The refresh button at the top of the routes list and the trip planner does the same.</p>
-      <p><button type="button" id="refreshBtn">Refresh app files</button></p>
-      <p><strong>Delete all saved data</strong> also deletes everything you downloaded for offline use (maps, walking streets, routes). You can download them again with internet. Use this only if refreshing did not help.</p>
-      <p><button type="button" id="wipeBtn" class="danger">Delete all saved data…</button></p>
-    </div>
-
     <h2>Links</h2>
     <div class="card">
       <ul>
         <li><a href="https://github.com/amasraff/sabah-bus-routes/issues/new/choose">Contribute a route or report a problem</a></li>
         <li><a href="https://github.com/amasraff/sabah-bus-routes">View on GitHub</a></li>
         <li><a href="offline.html">Offline resources</a></li>
+        <li><a href="troubleshoot.html">Fix problems (refresh or reset)</a></li>
       </ul>
     </div>
     </main>
-  <script>
-    (function () {
-      document.getElementById('refreshBtn').addEventListener('click', function () { location.href = 'about.html?refresh-app=1'; });
-      document.getElementById('wipeBtn').addEventListener('click', function () {
-        if (confirm('Delete all saved data on this phone?\n\nThis removes the downloaded maps, walking streets and routes. You can download them again when you have internet.')) {
-          location.href = 'about.html?reset-offline=1';
-        }
-      });
-    })();
-  </script>
+  <script src="js/app-back.js"></script>
 </body>
 </html>
