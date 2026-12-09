@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script src="js/theme.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support · Sabah Bus Routes</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1b4f8a">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue:#1b4f8a; --blue-mid:#2563a8; --surface:#fff; --surface-2:#f4f6f9; --border:#dde2ea; --text:#1a2030; --muted:#6b7a94; }
+    body { font-family:'Segoe UI',system-ui,-apple-system,sans-serif; background:var(--surface-2); color:var(--text); min-height:100vh; }
+    .site-header { background:linear-gradient(135deg,var(--blue) 0%,var(--blue-mid) 100%); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; position:sticky; top:0; z-index:10; }
+    .site-header h1 { font-size:1.05rem; font-weight:700; }
+    .back-link { margin-left:auto; color:#fff; text-decoration:none; font-size:.82rem; font-weight:600; padding:6px 12px; border:1px solid rgba(255,255,255,.55); border-radius:18px; }
+    main { max-width:680px; margin:0 auto; padding:16px 16px 40px; }
+    h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:20px 0 8px; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; font-size:.92rem; line-height:1.5; }
+    .card p + p { margin-top:10px; }
+    .card button { padding:9px 14px; border-radius:8px; border:1.5px solid var(--blue); background:var(--surface); color:var(--blue); font:inherit; font-weight:600; cursor:pointer; }
+    .card button.danger { border-color:#b91c1c; color:#b91c1c; }
+    .card label { display:flex; align-items:center; gap:10px; padding:10px 0; cursor:pointer; }
+    .card label + label { border-top:1px solid var(--border); }
+    .card input { width:20px; height:20px; accent-color:var(--blue-mid); }
+    .hint { font-size:.85rem; color:var(--muted); margin:6px 2px 0; line-height:1.45; }
+      .qr-box { text-align:center; padding:16px 14px; }
+    .qr-box img { width:240px; max-width:100%; height:auto; background:#fff; border-radius:8px; padding:6px; }
+    .qr-box p { margin-top:10px; }
+    .note { font-size:.85rem; color:var(--muted); text-align:left; }
+  </style>
+  <link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Support this project</h1>
+    <a class="back-link" href="./">Back</a>
+  </header>
+  <main>
+    <div class="card qr-box">
+      <img src="assets/donate-qr.png" width="240" height="240" alt="QR code for a voluntary donation, to scan with a banking app">
+      <p><strong>Scan with your banking app</strong></p>
+      <p class="note">Optional. This guide is free to use, and a donation unlocks nothing extra. It supports the effort of keeping local bus routes easy to find, and does not pay bus drivers or operators. Your banking app shows who you are paying before you confirm.</p>
+    </div>
+  </main>
+  <script src="js/app-back.js"></script>
+</body>
+</html>
