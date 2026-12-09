@@ -148,11 +148,31 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (panel.getVisibility() == View.VISIBLE) {
             if (aboutOpen) showMenu(); else closePanel();
+        } else if (menuBase >= 0) {
+            leaveMenuPage();
         } else if (webView.canGoBack()) {
             webView.goBack();
         } else {
             super.onBackPressed();
         }
+    }
+
+    // A site page opened from the ⋮ menu (Offline resources, Appearance, ...): Back returns to the menu, not to the main screen.
+    private int menuBase = -1;   // history position when the page was opened from the menu, -1 when not
+
+    private void openMenuPage(String path) {
+        menuBase = webView.copyBackForwardList().getCurrentIndex();
+        closePanel();
+        webView.loadUrl(siteUrl() + path);
+    }
+
+    private void leaveMenuPage() {
+        int base = menuBase;
+        int cur = webView.copyBackForwardList().getCurrentIndex();
+        if (cur > base + 1 && webView.canGoBack()) { webView.goBack(); return; }   // moved on inside the site pages
+        menuBase = -1;
+        if (cur > base && webView.canGoBack()) webView.goBack();
+        showMenu();
     }
 
     @Override
@@ -363,18 +383,10 @@ public class MainActivity extends Activity {
                 offlineMode ? "No internet is used. Tap to turn off."
                         : "Tap to turn on: use only what is saved on this phone",
                 this::toggleOfflineMode);
-        addRow("Offline resources", "Download maps and routes for use without internet", () -> {
-            closePanel();
-            webView.loadUrl(siteUrl() + "offline.html");
-        });
-        addRow("Appearance", "Dark or light screen, and the map look", () -> {
-            closePanel();
-            webView.loadUrl(siteUrl() + "appearance.html");
-        });
-        addRow("Credits and notes", "Route status, notes, credits and licence", () -> {
-            closePanel();
-            webView.loadUrl(siteUrl() + "about.html");
-        });
+        addRow("Offline resources", "Download maps and routes for use without internet", () -> openMenuPage("offline.html"));
+        addRow("Appearance", "Dark or light screen, and the map look", () -> openMenuPage("appearance.html"));
+        addRow("Credits and notes", "Route status, notes, credits and licence", () -> openMenuPage("about.html"));
+        addRow("Fix problems", "Refresh the app files, or delete saved data", () -> openMenuPage("troubleshoot.html"));
         addRow(isBeta() ? "Site version: Beta" : "Site version: Stable",
                 "Tap to switch to " + (isBeta() ? "Stable" : "Beta"), this::switchChannel);
         addRow("Reset saved data", "Use this if the site will not load or looks wrong", this::confirmReset);
@@ -774,6 +786,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean offlineMode() {
             return offlineMode;
+        }
+
+        @JavascriptInterface
+        public boolean backToMenu() {
+            if (menuBase < 0) return false;
+            runOnUiThread(MainActivity.this::leaveMenuPage);
+            return true;
         }
 
         @JavascriptInterface
