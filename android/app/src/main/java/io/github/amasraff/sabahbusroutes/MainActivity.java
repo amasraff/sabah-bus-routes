@@ -251,6 +251,9 @@ public class MainActivity extends Activity {
 
     // Dark look when the phone is in dark mode (read each time a screen is built, so a change in settings shows next time)
     private boolean dark() {
+        String choice = prefs.getString("theme", "auto");   // set on the site's Appearance page (Automatic, Light or Dark)
+        if ("dark".equals(choice)) return true;
+        if ("light".equals(choice)) return false;
         return (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
     }
@@ -363,6 +366,14 @@ public class MainActivity extends Activity {
         addRow("Offline resources", "Download maps and routes for use without internet", () -> {
             closePanel();
             webView.loadUrl(siteUrl() + "offline.html");
+        });
+        addRow("Appearance", "Dark or light screen, and the map look", () -> {
+            closePanel();
+            webView.loadUrl(siteUrl() + "appearance.html");
+        });
+        addRow("Credits and notes", "Route status, notes, credits and licence", () -> {
+            closePanel();
+            webView.loadUrl(siteUrl() + "about.html");
         });
         addRow(isBeta() ? "Site version: Beta" : "Site version: Stable",
                 "Tap to switch to " + (isBeta() ? "Stable" : "Beta"), this::switchChannel);
@@ -763,6 +774,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean offlineMode() {
             return offlineMode;
+        }
+
+        @JavascriptInterface
+        public void setTheme(final String choice) {
+            final String c = "dark".equals(choice) || "light".equals(choice) ? choice : "auto";
+            prefs.edit().putString("theme", c).apply();
         }
 
         @JavascriptInterface
