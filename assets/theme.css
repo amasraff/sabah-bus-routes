@@ -46,3 +46,7 @@
 /* The map itself: its tiles are turned dark (works for the online tiles and the offline map file) */
 :root[data-map="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
 :root[data-theme="dark"] .offline-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+/* Filled buttons and badges: solid blue with white text in the dark look (the light-blue text colour above must not be used as their background) */
+:root[data-theme="dark"] a.map-action, :root[data-theme="dark"] .map-action { background: #2563a8; color: #fff; }
+:root[data-theme="dark"] .map-action:hover { background: #1d4f8c; }
+:root[data-theme="dark"] .stop-num { background: #2563a8; color: #fff; }

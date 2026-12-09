@@ -362,6 +362,9 @@ public class MainActivity extends Activity {
     private Button addButton(String text, View.OnClickListener click) {
         Button b = new Button(this);
         b.setText(text);
+        b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);                  // solid blue, readable in light and dark (not the theme's pale grey)
+        b.setBackgroundColor(0xFF2563A8);
         b.setOnClickListener(click);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(20), dp(8), dp(20), dp(0));
