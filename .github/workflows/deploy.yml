@@ -82,10 +82,20 @@ jobs:
           ref: beta
           path: beta-src
 
+      # The big map files live on their own branch so main stays small. If it is missing the deploy fails and the old site stays up.
+      - name: Checkout maps
+        uses: actions/checkout@v5
+        with:
+          ref: maps
+          path: maps-src
+
       - name: Assemble live site
         run: |
           mkdir site
           tar -C main-src --exclude=.git --exclude=.github --exclude=./android --exclude=*.pbf -cf - . | tar -C site -xf -
+          tar -C maps-src --exclude=.git --exclude=*.pbf -cf - assets | tar -C site -xf -
+          test -s site/assets/maps/sabah/sabah.pmtiles
+          test -s site/assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles
 
       - name: Add beta copy
         continue-on-error: true
@@ -121,6 +131,12 @@ jobs:
           PY
           rm -rf site/beta
           mv beta-build site/beta
+
+      - name: Add map files to the beta copy
+        run: |
+          if [ -d site/beta ]; then
+            tar -C maps-src --exclude=.git --exclude=*.pbf -cf - assets | tar -C site/beta -xf -
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
