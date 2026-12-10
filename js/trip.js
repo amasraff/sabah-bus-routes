@@ -618,7 +618,11 @@ async function showNetwork() {
   if (key !== trip.active) return;
   const names = [...new Set(routes.flatMap(r => r.stops.filter(s => !s.virtual).map(s => s.name)))].sort();
   ui.stops.replaceChildren(...names.map(n => { const o = document.createElement('option'); o.value = n; return o; }));
-  if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), mapPad(20));
+  // "Whole Sabah" (the default, and the choice made on the route list) with all networks: show all of Sabah, not just where the routes are
+  let region = null;
+  try { region = localStorage.getItem('sabah-bus:town'); } catch (e) { /* ignore */ }
+  if (key === 'all' && (region === null || region === '*')) map.fitBounds([[4.0, 115.0], [7.4, 119.3]], mapPad(0));
+  else if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), mapPad(20));
 }
 
 function initMap() {
