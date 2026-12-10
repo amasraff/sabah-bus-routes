@@ -69,6 +69,9 @@ function showPlaceholder(msg) {
 
 // ─── Map helpers ──────────────────────────────────────────────────────────────
 const KK_CENTRE = [5.975, 116.073];
+const SABAH_BOUNDS = [[4.0, 115.0], [7.4, 119.3]];   // same box as the Whole Sabah map
+const WHOLE = '*';                                   // the "Whole Sabah" choice in the region list
+const TOWN_KEY = 'sabah-bus:town';                   // remembered choice (also read by the trip planner)
 let map = null;
 let routeLayer = null;
 let mapRequest = 0;
@@ -95,6 +98,8 @@ function ensureMap() {
     map = L.map('map').setView(KK_CENTRE, 12);
     window.addBasemap(map);
     map.on('click', () => clearTransfers());
+    map.invalidateSize();
+    homeView();
   }
   map.invalidateSize();
   return true;
@@ -222,7 +227,7 @@ function openMap({ route, gpx, label }) {
   } else if (gpx) {
     state.mapReady = drawGpx(gpx, request);
   } else {
-    map.setView(KK_CENTRE, 12);
+    homeView();
     showMessage('Map preview not available yet.');
   }
 
@@ -240,16 +245,23 @@ function openMap({ route, gpx, label }) {
   return state.mapReady;
 }
 
-// Desktop keeps a general KK view; mobile hides the panel
+// The general view: all of Sabah, or Kota Kinabalu, depending on the region picked
+function homeView() {
+  if (!map) return;
+  if (state.activeCity === WHOLE) map.fitBounds(SABAH_BOUNDS);
+  else map.setView(KK_CENTRE, 12);
+}
+
+// Desktop keeps a general view; mobile hides the panel
 function hideMap() {
   mapRequest++;
   clearRoute();
   showMessage('');
   mapActions.hidden = true;
-  mapLabel.textContent = 'Kota Kinabalu';
+  mapLabel.textContent = state.activeCity === WHOLE ? 'Sabah' : 'Kota Kinabalu';
   routeList.style.paddingBottom = '';
   mapPanel.hidden = !isDesktop();
-  if (isDesktop() && ensureMap()) map.setView(KK_CENTRE, 12);
+  if (isDesktop() && ensureMap()) homeView();
 }
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
@@ -887,6 +899,7 @@ function selectCity(cityName) {
   }
 
   regionNav.hidden = false;
+  hideMap();   // back to the general view of this region
   regions.forEach((region, i) => {
     const btn = document.createElement('button');
     btn.className = 'nav-btn';
@@ -905,27 +918,40 @@ async function init() {
     const data = await res.json();
     console.log('[sabah-bus] city.json:', data);
 
-    state.cities = data.city || {};
-    const cityNames = Object.keys(state.cities);
+    const towns = data.city || {};
+    if (!Object.keys(towns).length) { showError('No cities found in Data/city.json.'); return; }
 
-    if (!cityNames.length) { showError('No cities found in Data/city.json.'); return; }
+    // "Whole Sabah" (first, the default) shows every network of every town once
+    const seen = new Set(), all = [];
+    for (const list of Object.values(towns)) for (const n of list) if (!seen.has(n.fileName)) { seen.add(n.fileName); all.push(n); }
+    state.cities = { [WHOLE]: all, ...towns };
+    const label = name => (name === WHOLE ? (data.state || 'Whole Sabah') : name);
+    const names = Object.keys(state.cities);
 
-    if (cityNames.length === 1) {
-      selectCity(cityNames[0]);
+    let saved = null;
+    try { saved = localStorage.getItem(TOWN_KEY); } catch (e) { /* ignore */ }
+    const start = names.includes(saved) ? saved : WHOLE;
+
+    if (names.length === 1) {
+      selectCity(names[0]);
     } else {
       cityNav.hidden = false;
-      cityNames.forEach((name, i) => {
-        const btn = document.createElement('button');
-        btn.className = 'nav-btn';
-        btn.textContent = name;
-        btn.addEventListener('click', () => {
-          cityNav.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          selectCity(name);
-        });
-        cityNav.appendChild(btn);
-        if (i === 0) requestAnimationFrame(() => btn.click());
+      const sel = document.createElement('select');
+      sel.className = 'nav-select';
+      sel.id = 'citySelect';
+      sel.setAttribute('aria-label', 'Region');
+      names.forEach(name => {
+        const o = document.createElement('option');
+        o.value = name; o.textContent = label(name);
+        sel.appendChild(o);
       });
+      sel.value = start;
+      sel.addEventListener('change', () => {
+        try { localStorage.setItem(TOWN_KEY, sel.value); } catch (e) { /* ignore */ }
+        selectCity(sel.value);
+      });
+      cityNav.appendChild(sel);
+      selectCity(start);
     }
   } catch (err) {
     console.error('[sabah-bus] init failed:', err);
