@@ -222,7 +222,8 @@ public class MainActivity extends Activity {
             webView.clearCache(false);   // the browser cache only; the routes and maps you saved are not touched
             setCacheMode(WebSettings.LOAD_NO_CACHE);
         }
-        webView.loadUrl(siteUrl());
+        if (menuBase >= 0 && panel.getVisibility() != View.VISIBLE) webView.reload();   // on a page opened from the menu: stay on it
+        else webView.loadUrl(siteUrl());
     }
 
     /** Turning it on first lets the page check what is saved (and maybe ask); turning it off is immediate. */
@@ -454,6 +455,7 @@ public class MainActivity extends Activity {
         openPanel("Menu");
         addRow("Reload site", "Open the home page again", () -> {
             closePanel();
+            menuBase = -1;
             loadFresh();
         });
         addRow(offlineMode ? "Offline mode: On" : "Offline mode: Off",
@@ -525,6 +527,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Switch", (d, w) -> {
                     prefs.edit().putString("channel", toBeta ? "beta" : "stable").apply();
                     closePanel();
+                    menuBase = -1;
                     loadFresh();
                 })
                 .show();
