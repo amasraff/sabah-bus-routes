@@ -1,0 +1,5 @@
+{
+  "updated": "2026-12-10",
+  "protomaps_build": "20261209",
+  "note": "One map for all of Sabah lives on this branch. It is copied into the website by deploy.yml. Refreshed by the 'Update maps' workflow, which replaces this branch with one new commit each time. No .pbf files are stored."
+}
