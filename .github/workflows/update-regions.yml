@@ -1,0 +1,52 @@
+name: Update regions
+
+# When route files (GPX) or the town list change, widen each town's area (map view and walking-streets box) to cover
+# its routes (tools/update_regions.py). If a box changed or a town is new, it commits the new boxes and starts
+# "Update maps" in walking-only mode, which builds the new walking files and redeploys the site.
+# Nothing to do by hand. Run it manually from the Actions tab if you ever want to force a check.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Data/gpx/**'
+      - 'Data/*.json'
+      - 'tools/update_regions.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: update-regions
+  cancel-in-progress: false
+
+jobs:
+  regions:
+    name: Fit each town's area to its routes
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Update boxes
+        id: boxes
+        run: |
+          python3 tools/update_regions.py
+          if [ -n "$(git status --porcelain)" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+          git status --short
+
+      - name: Commit and rebuild walking streets
+        if: steps.boxes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Town areas widened to cover their routes"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
+          gh workflow run update-maps.yml --ref main --repo "$GITHUB_REPOSITORY" -f walking_only=true
