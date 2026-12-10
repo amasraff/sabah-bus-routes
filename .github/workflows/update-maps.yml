@@ -19,6 +19,10 @@ on:
         description: 'Dry run: build and report sizes, publish nothing'
         type: boolean
         default: false
+      walking_only:
+        description: 'Only rebuild the walking-streets files (skip the map)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -38,6 +42,7 @@ jobs:
       FREQUENCY: ${{ vars.MAPS_UPDATE_FREQUENCY }}
       EVENT: ${{ github.event_name }}
       DRY_RUN: ${{ inputs.dry_run }}
+      WALKING_ONLY: ${{ inputs.walking_only }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v5
@@ -83,8 +88,14 @@ jobs:
           tar -xzf /tmp/pm/*.tar.gz -C /tmp/pm pmtiles
           /tmp/pm/pmtiles version
 
-      - name: Build map files
+      - name: Download OpenStreetMap data
         if: steps.due.outputs.go == 'true'
+        run: |
+          curl -sfL --retry 5 --retry-delay 15 --retry-all-errors -o malaysia.osm.pbf https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
+          ls -l malaysia.osm.pbf
+
+      - name: Build map files
+        if: steps.due.outputs.go == 'true' && env.WALKING_ONLY != 'true'
         run: |
           set -euo pipefail
           # newest Protomaps daily build that exists (they keep about a week)
@@ -96,8 +107,6 @@ jobs:
           [ -n "$BUILD" ] || { echo "::error::No Protomaps build found for the last 7 days"; exit 1; }
           echo "Protomaps build $BUILD"
           echo "$BUILD" > build-id.txt
-          curl -sfL --retry 5 --retry-delay 15 --retry-all-errors -o malaysia.osm.pbf https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
-          ls -l malaysia.osm.pbf
           mkdir -p new
           python3 - <<'PY'
           import json, os, subprocess
@@ -158,13 +167,27 @@ jobs:
           raise SystemExit(1 if bad else 0)
           PY
 
-      - name: Publish to the maps branch
+      - name: Publish
         if: steps.due.outputs.go == 'true' && env.DRY_RUN != 'true'
         run: |
           set -euo pipefail
-          BUILD=$(cat build-id.txt)
-          cp -r new/assets/. maps/assets/
-          python3 - <<PY
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # walking streets go to main (small files, normal commit; new files count too)
+          mkdir -p new-walk
+          cp -r new-walk/. main-src/
+          cd main-src
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -q -m "Walking streets rebuilt from the new OSM extract"
+            git pull -q --rebase origin main
+            git push -q origin HEAD:main
+          fi
+          cd ..
+          if [ "$WALKING_ONLY" != "true" ]; then
+            BUILD=$(cat build-id.txt)
+            cp -r new/assets/. maps/assets/
+            python3 - <<PY
           import datetime, json
           p = 'maps/maps-info.json'
           d = json.load(open(p))
@@ -172,22 +195,10 @@ jobs:
           d['protomaps_build'] = '$BUILD'
           json.dump(d, open(p, 'w'), indent=2); open(p, 'a').write('\n')
           PY
-          # walking streets go to main (small file, normal commit)
-          cp -r new-walk/. main-src/
-          cd main-src
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet; then
+            cd maps
+            git checkout -q --orphan fresh
             git add -A
-            git commit -q -m "Walking streets rebuilt from the new OSM extract"
-            git pull -q --rebase origin main
-            git push -q origin HEAD:main
+            git commit -q -m "Map files (Protomaps build $BUILD)"
+            git push -f origin fresh:maps
           fi
-          cd ../maps
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q --orphan fresh
-          git add -A
-          git commit -q -m "Map files (Protomaps build $BUILD, Geofabrik OSM extract)"
-          git push -f origin fresh:maps
           gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"

@@ -15,7 +15,8 @@
             },
             {
                 "label": "Intercity",
-                "fileName": "Data/intercity.json"
+                "fileName": "Data/intercity.json",
+                "global": true
             }
         ]
     },
