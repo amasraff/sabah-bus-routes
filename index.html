@@ -223,6 +223,19 @@
       margin-right: 2px;
     }
 
+    .nav-select {
+      padding: 5px 30px 5px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    .nav-select:focus-visible { outline: 2px solid var(--blue-mid); outline-offset: 2px; }
+
     .nav-btn {
       padding: 5px 13px;
       border: 1.5px solid var(--border);
@@ -825,7 +838,7 @@
   </header>
 
   <nav id="cityNav" class="nav-strip" aria-label="City" hidden>
-    <span class="nav-strip-label">City</span>
+    <span class="nav-strip-label">Region</span>
   </nav>
 
   <nav id="regionNav" class="nav-strip" aria-label="Networks" hidden>
