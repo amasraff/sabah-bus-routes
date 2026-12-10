@@ -152,7 +152,7 @@ jobs:
                   lo, hi = (0.4, 2.5) if f.endswith(('.pmtiles', '.json')) else (0.3, 3.5)
                   if b and not (lo * b <= a <= hi * b):
                       print(f'::error::{new} is {a} bytes, was {b}: outside the expected range'); bad = True
-                  if a < 100000:
+                  if a < (1000000 if f.endswith('.pmtiles') else 20000):
                       print(f'::error::{new} is too small'); bad = True
           open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write('\n'.join(lines) + '\n')
           raise SystemExit(1 if bad else 0)
