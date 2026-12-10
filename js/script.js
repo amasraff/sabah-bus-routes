@@ -248,7 +248,9 @@ function openMap({ route, gpx, label }) {
 // The general view: all of Sabah, or Kota Kinabalu, depending on the region picked
 function homeView() {
   if (!map) return;
+  const v = (state.views || {})[state.activeCity];   // [west, south, east, north] from Data/city.json
   if (state.activeCity === WHOLE) map.fitBounds(SABAH_BOUNDS);
+  else if (v) map.fitBounds([[v[1], v[0]], [v[3], v[2]]]);
   else map.setView(KK_CENTRE, 12);
 }
 
@@ -258,7 +260,7 @@ function hideMap() {
   clearRoute();
   showMessage('');
   mapActions.hidden = true;
-  mapLabel.textContent = state.activeCity === WHOLE ? 'Sabah' : 'Kota Kinabalu';
+  mapLabel.textContent = state.activeCity === WHOLE ? 'Sabah' : (state.activeCity || 'Kota Kinabalu');
   routeList.style.paddingBottom = '';
   mapPanel.hidden = !isDesktop();
   if (isDesktop() && ensureMap()) homeView();
@@ -925,6 +927,7 @@ async function init() {
     const seen = new Set(), all = [];
     for (const list of Object.values(towns)) for (const n of list) if (!seen.has(n.fileName)) { seen.add(n.fileName); all.push(n); }
     state.cities = { [WHOLE]: all, ...towns };
+    state.views = data.views || {};
     const label = name => (name === WHOLE ? (data.state || 'Whole Sabah') : name);
     const names = Object.keys(state.cities);
 

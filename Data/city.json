@@ -18,5 +18,8 @@
                 "fileName": "Data/intercity.json"
             }
         ]
+    },
+    "views": {
+        "Kota Kinabalu": [115.80, 5.65, 116.35, 6.25]
     }
 }

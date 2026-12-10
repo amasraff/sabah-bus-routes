@@ -6,7 +6,6 @@
   // Map files are listed in assets/maps/maps.json (name, file, area, max zoom). This copy is used if that list can't be read.
   const MAPS_JSON = 'assets/maps/maps.json';
   const FALLBACK_MAPS = [
-    { id: 'kota-kinabalu', name: 'Kota Kinabalu', file: 'assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles', bbox: [115.80, 5.65, 116.35, 6.25], maxZoom: 15, auto: true },
     { id: 'sabah', name: 'Whole Sabah', file: 'assets/maps/sabah/sabah.pmtiles', bbox: [115.0, 4.0, 119.3, 7.4], maxZoom: 14 },
   ];
   const FALLBACK_WALK = [{ id: 'kota-kinabalu', name: 'Kota Kinabalu', file: 'Data/walk/kota-kinabalu.json' }];
@@ -18,7 +17,7 @@
   const loadMaps = () => loadList().then(j => (Array.isArray(j.maps) && j.maps.length ? j.maps : FALLBACK_MAPS));
   // Walking-street files (Data/walk/<town>.json): the planner follows real streets with them
   const loadWalk = () => loadList().then(j => (Array.isArray(j.walk) ? j.walk : FALLBACK_WALK));
-  const autoMap = async () => { const list = await loadMaps(); return list.find(m => m.auto) || list[0]; };
+  const autoMap = async () => { const list = await loadMaps(); return list.find(m => m.auto) || null; };   // no auto map: saving a network does not also pull a big map
   const NS = new URL('./', location.href).pathname;     // same value sw.js uses
   const REGION = NS + 'region:';
   const MAP = NS + 'map';
@@ -184,7 +183,7 @@
     }
     if (withMap) {
       const am = await autoMap();
-      if (!(await mapSaved(am.file)) && await mapAvailable(am.file)) total += await headSize(am.file);
+      if (am && !(await mapSaved(am.file)) && await mapAvailable(am.file)) total += await headSize(am.file);
     }
     return total;
   }
@@ -333,7 +332,7 @@
     const maps = await loadMaps();
     let anyMap = false;
     for (const m of maps) if (await mapSaved(m.file)) anyMap = true;
-    if (!anyMap) { const am = await autoMap(); out.push({ key: 'map:' + am.id, label: am.name + ' map' }); }
+    if (!anyMap) { const am = (await autoMap()) || maps[0]; out.push({ key: 'map:' + am.id, label: am.name + ' map' }); }
     const files = viewing();
     if (files.length) {
       for (const w of await loadWalk()) if (!(await walkSaved(w.file))) out.push({ key: 'walk:' + w.id, label: w.name + ' walking streets' });
