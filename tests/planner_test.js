@@ -173,7 +173,7 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   });
   const mixed = [...routes, ...local];
   ok(local.length === 11 && local.every(r => r.flag && r.stops.some(s => s.virtual)), 'KK Local routes get roadside points');
-  const inanam = local.find(r => r.label.startsWith('4_'));
+  const inanam = local.find(r => r.label.startsWith('kk_local_4_'));
   const at = f => { const s = inanam.stops[Math.floor(inanam.stops.length * f)]; return { lat: s.lat + 0.0002, lon: s.lon + 0.0002 }; };
   const t = planner.planAlternatives(mixed, at(0.15), at(0.3), 300);
   ok(t.length >= 1 && t[0].changes === 0 && t[0].legs.some(l => l.flag), 'a trip along a KK Local road is one ride boarded at the roadside');
