@@ -7,7 +7,6 @@
 (() => {
   const MAPS_JSON = 'assets/maps/maps.json';
   const FALLBACK = [
-    { id: 'kota-kinabalu', file: 'assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles', bbox: [115.80, 5.65, 116.35, 6.25], maxZoom: 15, auto: true },
     { id: 'sabah', file: 'assets/maps/sabah/sabah.pmtiles', bbox: [115.0, 4.0, 119.3, 7.4], maxZoom: 14 },
   ];
   const MAP_CACHE = new URL('./', location.href).pathname + 'map';   // same name sw.js uses

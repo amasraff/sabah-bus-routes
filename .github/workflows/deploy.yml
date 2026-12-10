@@ -95,7 +95,6 @@ jobs:
           tar -C main-src --exclude=.git --exclude=.github --exclude=./android --exclude=*.pbf -cf - . | tar -C site -xf -
           tar -C maps-src --exclude=.git --exclude=*.pbf -cf - assets | tar -C site -xf -
           test -s site/assets/maps/sabah/sabah.pmtiles
-          test -s site/assets/maps/regions/kota-kinabalu/kota-kinabalu.pmtiles
 
       - name: Add beta copy
         continue-on-error: true

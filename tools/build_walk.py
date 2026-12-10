@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the walking-streets file for one town from its OpenStreetMap extract (.pbf).
 
-  python3 tools/build_walk.py assets/maps/regions/kota-kinabalu/kota-kinabalu.pbf Data/walk/kota-kinabalu.json
+  python3 tools/build_walk.py kota-kinabalu.pbf Data/walk/kota-kinabalu.json
 
 Keeps only ways a person can walk, thins out the shape points, and writes a compact JSON:
   { "v":1, "scale":100000, "nodes":[lat,lon,lat,lon,...] (rounded, delta-coded), "edges":[a,b,a,b,...] }
