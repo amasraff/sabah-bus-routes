@@ -121,15 +121,17 @@ jobs:
           python3 - <<'PY'
           import json, subprocess
           cfg = json.load(open('main-src/assets/maps/maps.json'))
-          maps = {m['id']: m for m in cfg['maps']}
-          for w in cfg.get('walk', []):
-              west, south, east, north = w['bbox']
-              pbf = f'walk-{w["id"]}.pbf'   # temporary: this town's box cut from the Geofabrik download
-              subprocess.check_call(['osmium', 'extract', '--bbox', f'{west},{south},{east},{north}', '--strategy', 'complete_ways',
-                                     '--overwrite', '-o', pbf, 'malaysia.osm.pbf'])
+          towns = cfg.get('walk', [])
+          # one cut around all the towns, then each town's file is built from it (only street parts inside its box)
+          west = min(t['bbox'][0] for t in towns); south = min(t['bbox'][1] for t in towns)
+          east = max(t['bbox'][2] for t in towns); north = max(t['bbox'][3] for t in towns)
+          subprocess.check_call(['osmium', 'extract', '--bbox', f'{west},{south},{east},{north}', '--strategy', 'complete_ways',
+                                 '--overwrite', '-o', 'walk-src.pbf', 'malaysia.osm.pbf'])
+          for w in towns:
               out = 'new-walk/' + w['file']
               subprocess.check_call(['mkdir', '-p', out.rsplit('/', 1)[0]])
-              subprocess.check_call(['/tmp/venv/bin/python', '-I', 'main-src/tools/build_walk.py', pbf, out])
+              subprocess.check_call(['/tmp/venv/bin/python', '-I', 'main-src/tools/build_walk.py', 'walk-src.pbf', out,
+                                     ','.join(str(x) for x in w['bbox'])])
           PY
 
       - name: Sanity check sizes

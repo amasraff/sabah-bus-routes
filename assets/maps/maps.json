@@ -10,11 +10,14 @@
     }
   ],
   "walk": [
-    {
-      "id": "kota-kinabalu",
-      "name": "Kota Kinabalu",
-      "file": "Data/walk/kota-kinabalu.json",
-      "bbox": [115.80, 5.65, 116.35, 6.25]
-    }
+    {"id": "kota-kinabalu", "name": "Kota Kinabalu", "file": "Data/walk/kota-kinabalu.json", "bbox": [115.80, 5.65, 116.35, 6.25]},
+    {"id": "beaufort", "name": "Beaufort", "file": "Data/walk/beaufort.json", "bbox": [115.65, 5.26, 115.85, 5.43]},
+    {"id": "keningau", "name": "Keningau", "file": "Data/walk/keningau.json", "bbox": [116.05, 5.25, 116.25, 5.43]},
+    {"id": "kota-belud", "name": "Kota Belud", "file": "Data/walk/kota-belud.json", "bbox": [116.35, 6.27, 116.52, 6.43]},
+    {"id": "kota-marudu", "name": "Kota Marudu", "file": "Data/walk/kota-marudu.json", "bbox": [116.72, 6.40, 116.88, 6.56]},
+    {"id": "kudat", "name": "Kudat", "file": "Data/walk/kudat.json", "bbox": [116.73, 6.80, 116.95, 6.97]},
+    {"id": "ranau", "name": "Ranau", "file": "Data/walk/ranau.json", "bbox": [116.58, 5.88, 116.75, 6.03]},
+    {"id": "sandakan", "name": "Sandakan", "file": "Data/walk/sandakan.json", "bbox": [117.95, 5.75, 118.25, 5.95]},
+    {"id": "tawau", "name": "Tawau", "file": "Data/walk/tawau.json", "bbox": [117.78, 4.15, 118.05, 4.35]}
   ]
 }
