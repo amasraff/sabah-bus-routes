@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Builds the walking-streets file for one town from its OpenStreetMap extract (.pbf).
 
-  python3 tools/build_walk.py kota-kinabalu.pbf Data/walk/kota-kinabalu.json
+  python3 tools/build_walk.py sabah.pbf Data/walk/kota-kinabalu.json 115.80,5.65,116.35,6.25
+
+The optional last argument is the town's box (west,south,east,north): only street parts inside it are kept, so one big
+extract can feed many small town files.
 
 Keeps only ways a person can walk, thins out the shape points, and writes a compact JSON:
   { "v":1, "scale":100000, "nodes":[lat,lon,lat,lon,...] (rounded, delta-coded), "edges":[a,b,a,b,...] }
@@ -25,8 +28,8 @@ def walkable(t):
     return True
 
 class H(osmium.SimpleHandler):
-    def __init__(s):
-        super().__init__(); s.ways = []; s.loc = {}
+    def __init__(s, box=None):
+        super().__init__(); s.ways = []; s.loc = {}; s.box = box
     def way(s, w):
         t = {k: v for k, v in w.tags}
         if not walkable(t): return
@@ -34,7 +37,16 @@ class H(osmium.SimpleHandler):
         for n in w.nodes:
             if n.location.valid():
                 pts.append((n.ref, round(n.lat * SCALE), round(n.lon * SCALE)))
-        if len(pts) > 1: s.ways.append(pts)
+        if s.box:
+            w0, s0, e0, n0 = s.box
+            run = []
+            for p in pts:
+                if s0 * SCALE <= p[1] <= n0 * SCALE and w0 * SCALE <= p[2] <= e0 * SCALE: run.append(p)
+                else:
+                    if len(run) > 1: s.ways.append(run)
+                    run = []
+            if len(run) > 1: s.ways.append(run)
+        elif len(pts) > 1: s.ways.append(pts)
 
 def m(a, b):
     return math.hypot((a[1] - b[1]) / SCALE * 111320 * math.cos(math.radians(a[0] / SCALE)), (a[0] - b[0]) / SCALE * 110574)
@@ -64,8 +76,8 @@ def thin(pts, keep):
     out.append(pts[-1])
     return out
 
-def main(src, dst):
-    h = H(); h.apply_file(src, locations=True)
+def main(src, dst, box=None):
+    h = H(box); h.apply_file(src, locations=True)
     count = {}
     for w in h.ways:
         for p in w: count[p[0]] = count.get(p[0], 0) + 1
@@ -104,4 +116,4 @@ def main(src, dst):
                'credit': '(c) OpenStreetMap contributors, ODbL'}, open(dst, 'w'), separators=(',', ':'))
     print(len(nodes), 'points', len(edges), 'pieces')
 
-main(sys.argv[1], sys.argv[2])
+main(sys.argv[1], sys.argv[2], [float(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else None)
