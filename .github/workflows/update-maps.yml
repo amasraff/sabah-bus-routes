@@ -118,7 +118,8 @@ jobs:
         if: steps.due.outputs.go == 'true'
         run: |
           set -euo pipefail
-          pip install --quiet osmium
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install --quiet osmium
           python3 - <<'PY'
           import json, subprocess
           cfg = json.load(open('main-src/assets/maps/maps.json'))
@@ -128,7 +129,7 @@ jobs:
               pbf = 'new/' + m['file'][:-len('.pmtiles')] + '.pbf'
               out = 'new-walk/' + w['file']
               subprocess.check_call(['mkdir', '-p', out.rsplit('/', 1)[0]])
-              subprocess.check_call(['python3', '-I', 'main-src/tools/build_walk.py', pbf, out])
+              subprocess.check_call(['/tmp/venv/bin/python', '-I', 'main-src/tools/build_walk.py', pbf, out])
           PY
 
       - name: Sanity check sizes
