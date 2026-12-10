@@ -96,7 +96,7 @@ jobs:
           [ -n "$BUILD" ] || { echo "::error::No Protomaps build found for the last 7 days"; exit 1; }
           echo "Protomaps build $BUILD"
           echo "$BUILD" > build-id.txt
-          curl -sfL -o malaysia.osm.pbf https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
+          curl -sfL --retry 5 --retry-delay 15 --retry-all-errors -o malaysia.osm.pbf https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf
           ls -l malaysia.osm.pbf
           mkdir -p new
           python3 - <<'PY'
