@@ -2,7 +2,8 @@ name: Update maps
 
 # Rebuilds the offline map files (.pmtiles, from Protomaps) and the OpenStreetMap extracts (.pbf, from Geofabrik)
 # for every map listed in assets/maps/maps.json, and stores them on the `maps` branch (one fresh commit each time,
-# so the repository does not grow). Then it asks deploy.yml to publish the site.
+# so the repository does not grow). It also rebuilds the walking-streets files (listed under walk in maps.json) from
+# the new extracts and commits them to main. Then it asks deploy.yml to publish the site.
 #
 # Run it by hand: Actions > Update maps > Run workflow ("Dry run" builds and reports sizes but publishes nothing).
 # Run it automatically: this workflow wakes up daily and only works when an update is due. Set the repository
@@ -113,6 +114,23 @@ jobs:
                                      '--overwrite', '-o', out[:-len('.pmtiles')] + '.pbf', 'malaysia.osm.pbf'])
           PY
 
+      - name: Build walking streets
+        if: steps.due.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          pip install --quiet osmium
+          python3 - <<'PY'
+          import json, subprocess
+          cfg = json.load(open('main-src/assets/maps/maps.json'))
+          maps = {m['id']: m for m in cfg['maps']}
+          for w in cfg.get('walk', []):
+              m = maps[w['id']]   # a walking file uses the .pbf of the map with the same id
+              pbf = 'new/' + m['file'][:-len('.pmtiles')] + '.pbf'
+              out = 'new-walk/' + w['file']
+              subprocess.check_call(['mkdir', '-p', out.rsplit('/', 1)[0]])
+              subprocess.check_call(['python3', '-I', 'main-src/tools/build_walk.py', pbf, out])
+          PY
+
       - name: Sanity check sizes
         if: steps.due.outputs.go == 'true'
         run: |
@@ -120,14 +138,15 @@ jobs:
           import os
           bad = False
           lines = ['| file | before | after |', '|---|---|---|']
-          for root, _, files in os.walk('new'):
+          for base, oldbase in (('new', 'maps'), ('new-walk', 'main-src')):
+           for root, _, files in os.walk(base):
               for f in files:
                   new = os.path.join(root, f)
-                  old = os.path.join('maps', os.path.relpath(new, 'new'))
+                  old = os.path.join(oldbase, os.path.relpath(new, base))
                   a = os.path.getsize(new)
                   b = os.path.getsize(old) if os.path.exists(old) else 0
-                  lines.append(f'| {os.path.relpath(new, "new")} | {b/1e6:.1f} MB | {a/1e6:.1f} MB |')
-                  lo, hi = (0.4, 2.5) if f.endswith('.pmtiles') else (0.3, 3.5)
+                  lines.append(f'| {os.path.relpath(new, base)} | {b/1e6:.1f} MB | {a/1e6:.1f} MB |')
+                  lo, hi = (0.4, 2.5) if f.endswith(('.pmtiles', '.json')) else (0.3, 3.5)
                   if b and not (lo * b <= a <= hi * b):
                       print(f'::error::{new} is {a} bytes, was {b}: outside the expected range'); bad = True
                   if a < 100000:
@@ -150,7 +169,18 @@ jobs:
           d['protomaps_build'] = '$BUILD'
           json.dump(d, open(p, 'w'), indent=2); open(p, 'a').write('\n')
           PY
-          cd maps
+          # walking streets go to main (small file, normal commit)
+          cp -r new-walk/. main-src/
+          cd main-src
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add -A
+            git commit -q -m "Walking streets rebuilt from the new OSM extract"
+            git pull -q --rebase origin main
+            git push -q origin HEAD:main
+          fi
+          cd ../maps
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan fresh
