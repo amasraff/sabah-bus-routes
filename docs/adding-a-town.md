@@ -43,3 +43,7 @@ The dropdown on the route list page lists **Whole Sabah** plus every town that i
 | `tools/update_regions.py` | works out the boxes from the GPX |
 | `tools/build_walk.py` | builds a walking file from OpenStreetMap data |
 | `.github/workflows/update-regions.yml`, `update-maps.yml` | the automation |
+
+## Leaving an area out of the walking streets
+
+If the street data in one spot gives silly walks (for example a walk between two bus stops that sends people 700 m round because a private corridor is not counted), add a box to `tools/walk_exclude.json`. Walks inside the box are then straight lines. The monthly map update uses the same file, so the fix stays. After changing it, run "Update maps" with "walking_only" ticked to rebuild the walking files. The box should be at least about 300 m across on every side of the spot, because a street within 150 m of a point is still used.

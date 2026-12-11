@@ -1,0 +1,10 @@
+{
+  "note": "Areas where street data is left out of the walking files, so walks inside them are straight lines. Each box is [west, south, east, north]. Used by tools/build_walk.py.",
+  "areas": [
+    {
+      "name": "KKIA terminal (S07/S08 stops)",
+      "why": "The departure lane and the bus stops are joined only by private corridors in OpenStreetMap, so walks between them were routed about 700 m round instead of the real few metres.",
+      "bbox": [116.0487, 5.9208, 116.0530, 5.9258]
+    }
+  ]
+}

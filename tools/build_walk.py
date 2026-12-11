@@ -10,7 +10,7 @@ Keeps only ways a person can walk, thins out the shape points, and writes a comp
   { "v":1, "scale":100000, "nodes":[lat,lon,lat,lon,...] (rounded, delta-coded), "edges":[a,b,a,b,...] }
 Data (c) OpenStreetMap contributors, ODbL.
 """
-import sys, json, math
+import sys, json, math, os
 import osmium
 
 WALK = {'footway','path','pedestrian','steps','residential','service','unclassified','tertiary','secondary','primary',
@@ -18,6 +18,15 @@ WALK = {'footway','path','pedestrian','steps','residential','service','unclassif
 SCALE = 100000          # 1e-5 degree = about 1.1 m
 TOL = 2.5               # metres: shape points closer than this to a straight line are dropped
 MIN_PART = 300          # metres: street pieces cut off from everything else and shorter than this are dropped
+
+# Areas left out on purpose (tools/walk_exclude.json): walks inside them are straight lines
+try:
+    EXCLUDE = [a['bbox'] for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walk_exclude.json')))['areas']]
+except FileNotFoundError:
+    EXCLUDE = []
+
+def excluded(lat, lon):
+    return any(w <= lon <= e and s <= lat <= n for w, s, e, n in EXCLUDE)
 
 def walkable(t):
     hw = t.get('highway')
@@ -34,9 +43,17 @@ class H(osmium.SimpleHandler):
         t = {k: v for k, v in w.tags}
         if not walkable(t): return
         pts = []
+        runs = []
         for n in w.nodes:
             if n.location.valid():
+                if excluded(n.lat, n.lon):
+                    if len(pts) > 1: runs.append(pts)
+                    pts = []
+                    continue
                 pts.append((n.ref, round(n.lat * SCALE), round(n.lon * SCALE)))
+        if len(pts) > 1 or not runs: runs.append(pts)
+        for pts in runs: s.add(pts)
+    def add(s, pts):
         if s.box:
             w0, s0, e0, n0 = s.box
             run = []
