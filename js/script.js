@@ -392,6 +392,15 @@ function compareBuses(a, b) {
   return collator.compare(a.uid || '', b.uid || '');
 }
 
+// "Plan a trip" sits next to the region picker
+function tripLink() {
+  const a = document.createElement('a');
+  a.className = 'nav-btn trip-link';
+  a.href = 'trip.html';
+  a.textContent = 'Plan a trip';
+  return a;
+}
+
 function buildSortBar() {
   const bar = document.createElement('div');
   bar.className = 'sort-bar';
@@ -417,11 +426,6 @@ function buildSortBar() {
     });
     bar.appendChild(btn);
   }
-  const tripLink = document.createElement('a');
-  tripLink.className = 'nav-btn trip-link';
-  tripLink.href = 'trip.html';
-  tripLink.textContent = 'Plan a trip';
-  bar.appendChild(tripLink);
   return bar;
 }
 
@@ -963,6 +967,8 @@ async function init() {
     const start = names.includes(saved) ? saved : WHOLE;
 
     if (names.length === 1) {
+      cityNav.hidden = false;
+      cityNav.appendChild(tripLink());
       selectCity(names[0]);
     } else {
       cityNav.hidden = false;
@@ -981,6 +987,7 @@ async function init() {
         selectCity(sel.value);
       });
       cityNav.appendChild(sel);
+      cityNav.appendChild(tripLink());
       selectCity(start);
     }
   } catch (err) {

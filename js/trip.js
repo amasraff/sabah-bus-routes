@@ -9,13 +9,15 @@ const TRIP_COLOURS = ['#ea580c', '#16a34a', '#9333ea', '#db2777', '#0d9488', '#c
 
 const $ = id => document.getElementById(id);
 const ui = {
-  network: $('network'), hint: $('hint'), result: $('result'), stops: $('tripStops'),
+  region: $('region'), network: $('network'), hint: $('hint'), result: $('result'), stops: $('tripStops'),
   inputs: { from: $('fromInput'), to: $('toInput') },
   walk: $('walk'), walkText: $('walkText'), change: $('change'), shortHops: $('shortHops'), showStops: $('showStops'),
 };
 
 const trip = {
   networks: [],       // [{ label, buses: [{ badge, gpx }] }] with stops only
+  region: '*',        // '*' = Whole Sabah, otherwise a town name (same remembered choice as the route list)
+  regions: {},        // town name -> { files: Set of network files, view: [w, s, e, n] or null }
   active: 'all',      // 'all' or an index into networks
   routeCache: {},     // network key -> promise of prepared routes
   geoCache: {},       // gpx path -> promise of { lines, stops }
@@ -89,14 +91,48 @@ function busesOf(raw) {
   return [...byFile.values()];
 }
 
+const SABAH_BOX = [[4.0, 115.0], [7.4, 119.3]];
+const TOWN_KEY = 'sabah-bus:town';
+
 async function loadNetworks() {
   const city = await fetchJson('Data/city.json');
-  const files = Object.values(city.city || {}).flat();
+  const towns = city.city || {};
+  const files = [...new Map(Object.values(towns).flat().map(f => [f.fileName, f])).values()];
+  // regions: every town of city.json plus every town with a walking-streets area, like the route list
+  const globals = files.filter(f => f.global).map(f => f.fileName);
+  let walk = [];
+  try { walk = (await fetchJson('assets/maps/maps.json')).walk || []; } catch (e) { /* the list still works from city.json */ }
+  trip.regions = {};
+  Object.entries(towns).forEach(([name, list]) => { trip.regions[name] = { files: new Set(list.map(f => f.fileName).concat(globals)), view: (city.views || {})[name] || null }; });
+  walk.forEach(w => {
+    if (!w.name || !Array.isArray(w.bbox)) return;
+    if (!trip.regions[w.name]) trip.regions[w.name] = { files: new Set(globals), view: null };
+    if (!trip.regions[w.name].view) trip.regions[w.name].view = w.bbox;
+  });
+  let saved = null;
+  try { saved = localStorage.getItem(TOWN_KEY); } catch (e) { /* ignore */ }
+  trip.region = saved && trip.regions[saved] ? saved : '*';
   const loaded = await Promise.allSettled(files.map(f => fetchJson(f.fileName)));
   trip.networks = files.map((f, i) => {
     const buses = loaded[i].status === 'fulfilled' ? busesOf(loaded[i].value) : [];
     return { label: f.label, file: f.fileName, failed: loaded[i].status !== 'fulfilled', buses: buses.filter(b => b.flag || b.hasStops) };
   });
+}
+
+// The networks of the chosen region, as [index, network]
+function regionNetworks() {
+  const all = trip.networks.map((n, i) => [i, n]);
+  if (trip.region === '*') return all;
+  const files = trip.regions[trip.region]?.files;
+  return files ? all.filter(([, n]) => files.has(n.file)) : [];
+}
+
+function fillRegionList() {
+  ui.region.replaceChildren();
+  const add = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; ui.region.appendChild(o); };
+  add('*', 'Whole Sabah');
+  Object.keys(trip.regions).sort((a, b) => a.localeCompare(b)).forEach(n => add(n, n));
+  ui.region.value = trip.region;
 }
 
 function fillNetworkList() {
@@ -106,14 +142,15 @@ function fillNetworkList() {
     o.value = value; o.textContent = text; o.disabled = !!disabled;
     ui.network.appendChild(o);
   };
-  const count = trip.networks.reduce((s, n) => s + n.buses.length, 0);
+  const mine = regionNetworks();
+  const count = mine.reduce((s, [, n]) => s + n.buses.length, 0);
   add('all', `All networks with stops (${count} routes)`, !count);
-  trip.networks.forEach((n, i) => add(String(i), n.buses.length ? `${n.label} (${n.buses.length} routes)` : n.failed ? `${n.label} (not saved for offline use)` : `${n.label} (no stops marked yet)`, !n.buses.length));
+  mine.forEach(([i, n]) => add(String(i), n.buses.length ? `${n.label} (${n.buses.length} routes)` : n.failed ? `${n.label} (not saved for offline use)` : `${n.label} (no stops marked yet)`, !n.buses.length));
   ui.network.value = 'all';
 }
 
 function networkBuses() {
-  const pick = trip.active === 'all' ? trip.networks : [trip.networks[Number(trip.active)]];
+  const pick = trip.active === 'all' ? regionNetworks().map(([, n]) => n) : [trip.networks[Number(trip.active)]];
   return pick.flatMap(n => n.buses);
 }
 
@@ -150,7 +187,7 @@ function parseStops(text) {
 
 // The prepared routes of the chosen network, fetched once
 function tripRoutes() {
-  const key = trip.active;
+  const key = trip.region + '|' + trip.active;
   if (!trip.routeCache[key]) {
     const buses = networkBuses();
     trip.routeCache[key] = Promise.allSettled(buses.map(loadGeometry)).then(loaded => {
@@ -618,11 +655,23 @@ async function showNetwork() {
   if (key !== trip.active) return;
   const names = [...new Set(routes.flatMap(r => r.stops.filter(s => !s.virtual).map(s => s.name)))].sort();
   ui.stops.replaceChildren(...names.map(n => { const o = document.createElement('option'); o.value = n; return o; }));
-  // "Whole Sabah" (the default, and the choice made on the route list) with all networks: show all of Sabah, not just where the routes are
-  let region = null;
-  try { region = localStorage.getItem('sabah-bus:town'); } catch (e) { /* ignore */ }
-  if (key === 'all' && (region === null || region === '*')) map.fitBounds([[4.0, 115.0], [7.4, 119.3]], mapPad(0));
+  // all networks of a region: show the region itself (all of Sabah, or the town's area), not just where the routes are
+  const view = trip.regions[trip.region]?.view;
+  if (key === 'all' && trip.region === '*') map.fitBounds(SABAH_BOX, mapPad(0));
+  else if (key === 'all' && view) map.fitBounds([[view[1], view[0]], [view[3], view[2]]], mapPad(0));
   else if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), mapPad(20));
+  if (!routes.length) message(`No bus routes with marked stops in ${trip.region === '*' ? 'Sabah' : trip.region} yet.`);
+}
+
+// The region picked here is the same remembered choice as on the route list
+function applyRegion(value) {
+  trip.region = value;
+  try { localStorage.setItem(TOWN_KEY, value); } catch (e) { /* ignore */ }
+  fillNetworkList();
+  trip.active = 'all';
+  offlineBtn?.refresh();
+  clearPoints();
+  showNetwork();
 }
 
 function initMap() {
@@ -653,6 +702,7 @@ function wireControls() {
   ui.showStops.addEventListener('change', drawStops);
   ui.change.addEventListener('change', () => { trip.change = ui.change.checked; replan(); });
   ui.shortHops.addEventListener('change', () => { trip.shortHops = ui.shortHops.checked; replan(); });
+  ui.region.addEventListener('change', () => applyRegion(ui.region.value));
   ui.network.addEventListener('change', () => {
     trip.active = ui.network.value;
     offlineBtn?.refresh();
@@ -664,7 +714,7 @@ function wireControls() {
 // "Save for offline" for the networks currently chosen
 let offlineBtn = null;
 function offlineFiles() {
-  const pick = ui.network.value === 'all' ? trip.networks : [trip.networks[Number(ui.network.value)]];
+  const pick = ui.network.value === 'all' ? regionNetworks().map(([, n]) => n) : [trip.networks[Number(ui.network.value)]];
   return pick.filter(n => n && !n.failed && n.buses.length).map(n => n.file);
 }
 function setupOffline() {
@@ -684,9 +734,9 @@ async function start() {
     message(`Could not load the routes. ${err.message}`);
     return;
   }
+  fillRegionList();
   fillNetworkList();
   setupOffline();
-  if (!trip.networks.some(n => n.buses.length)) { message('No routes with marked stops are available yet.'); return; }
   await showNetwork();
 }
 
