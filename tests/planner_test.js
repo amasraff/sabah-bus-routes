@@ -176,7 +176,8 @@ console.log(JSON.stringify(ex.legs.map(l => l.type === 'ride' ? `${l.label} ${l.
   const inanam = local.find(r => r.label.startsWith('kk_local_4_'));
   const at = f => { const s = inanam.stops[Math.floor(inanam.stops.length * f)]; return { lat: s.lat + 0.0002, lon: s.lon + 0.0002 }; };
   const t = planner.planAlternatives(mixed, at(0.15), at(0.3), 300);
-  ok(t.length >= 1 && t[0].changes === 0 && t[0].legs.some(l => l.flag), 'a trip along a KK Local road is one ride boarded at the roadside');
+  ok(t.some(x => x.changes === 0 && x.legs.some(l => l.flag)), 'a trip along a KK Local road is offered as one ride boarded at the roadside');
+  ok(t[0].changes === 0 && !t[0].legs.some(l => l.flag), 'a timetabled bus on the same road ranks above a no-timetable KK Local bus');
   const stopsOnly = routes.flatMap(r => r.stops);
   let changes = 0, bad = 0;
   for (let k = 0; k < 30; k++) {

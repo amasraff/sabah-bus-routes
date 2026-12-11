@@ -7,6 +7,7 @@
   const SAME_SPOT = 15;     // metres: stops this close to the closest one are the same stop (or its twin on the other side)
   const WALK_COST = 4;      // walking counts 4x riding (metres), so the stop nearest B wins over riding on to a farther one
   const BOARD_COST = 1200;  // each time a bus is boarded counts as this many metres (waiting)
+  const FLAG_WAIT_COST = 5000;   // extra for a bus with no timetable (flag-down): can wait a long time, so it ranks below a timetabled bus unless it is clearly better
   const BUS_M_PER_MIN = 300;   // about 18 km/h, for the rough time estimate only
   const WALK_M_PER_MIN = 80;
   // Riding on past the end of a loop means the bus goes back to its terminal first and may wait there before it sets off again
@@ -170,7 +171,7 @@
     // Start: walk from "from" to a stop and board
     routes.forEach((r, b) => r.stops.forEach((s, i) => {
       const d = wd(from, s, walk * 2);
-      if (!ban.has(b) && canWalk(d, nearA[b], b)) relax(key(b, i, 1), WALK_COST * d + BOARD_COST, null, { type: 'start', b, i, walk: d }, [b], i);
+      if (!ban.has(b) && canWalk(d, nearA[b], b)) relax(key(b, i, 1), WALK_COST * d + BOARD_COST + (r.flag ? FLAG_WAIT_COST : 0), null, { type: 'start', b, i, walk: d }, [b], i);
     }));
 
     let best = null;
@@ -205,7 +206,7 @@
               if (b2 === b || ban.has(b2) || r2.flag || node.used.includes(b2)) return;
               r2.stops.forEach((s2, i2) => {
                 const d = wd(r.stops[i], s2, Math.min(walk, CHANGE_WALK_MAX));
-                if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2, i2, walk: d }, [...node.used, b2], i2);
+                if (d <= walk) relax(key(b2, i2, 1), node.cost + WALK_COST * d + BOARD_COST + (r2.flag ? FLAG_WAIT_COST : 0), k, { type: 'change', b, i, b2, i2, walk: d }, [...node.used, b2], i2);
               });
             });
           }
@@ -214,7 +215,7 @@
             for (const m of hubs.members[hub]) {
               if (m.b === b || ban.has(m.b) || node.used.includes(m.b) || (!r.flag && !routes[m.b].flag)) continue;
               const d = metres(r.stops[i], routes[m.b].stops[m.i]);
-              relax(key(m.b, m.i, 1), node.cost + WALK_COST * d + BOARD_COST, k, { type: 'change', b, i, b2: m.b, i2: m.i, walk: d }, [...node.used, m.b], m.i);
+              relax(key(m.b, m.i, 1), node.cost + WALK_COST * d + BOARD_COST + (routes[m.b].flag ? FLAG_WAIT_COST : 0), k, { type: 'change', b, i, b2: m.b, i2: m.i, walk: d }, [...node.used, m.b], m.i);
             }
           }
         }
