@@ -92,7 +92,7 @@ function busesOf(raw) {
 }
 
 const SABAH_BOX = [[4.0, 115.0], [7.4, 119.3]];
-const TOWN_KEY = 'sabah-bus:town';
+const TOWN_KEY = 'sabah-bus:trip-region';   // the planner remembers its own region, separate from the route list
 
 async function loadNetworks() {
   const city = await fetchJson('Data/city.json');
@@ -655,15 +655,15 @@ async function showNetwork() {
   if (key !== trip.active) return;
   const names = [...new Set(routes.flatMap(r => r.stops.filter(s => !s.virtual).map(s => s.name)))].sort();
   ui.stops.replaceChildren(...names.map(n => { const o = document.createElement('option'); o.value = n; return o; }));
-  // all networks of a region: show the region itself (all of Sabah, or the town's area), not just where the routes are
+  // Whole Sabah: all of Sabah. A town (or one network): the area its routes cover; with no routes yet, the town's own area
   const view = trip.regions[trip.region]?.view;
   if (key === 'all' && trip.region === '*') map.fitBounds(SABAH_BOX, mapPad(0));
-  else if (key === 'all' && view) map.fitBounds([[view[1], view[0]], [view[3], view[2]]], mapPad(0));
   else if (routes.length) map.fitBounds(L.latLngBounds(routes.flatMap(r => r.pts)), mapPad(20));
+  else if (view) map.fitBounds([[view[1], view[0]], [view[3], view[2]]], mapPad(0));
   if (!routes.length) message(`No bus routes with marked stops in ${trip.region === '*' ? 'Sabah' : trip.region} yet.`);
 }
 
-// The region picked here is the same remembered choice as on the route list
+// The planner remembers its own region choice (not shared with the route list)
 function applyRegion(value) {
   trip.region = value;
   try { localStorage.setItem(TOWN_KEY, value); } catch (e) { /* ignore */ }

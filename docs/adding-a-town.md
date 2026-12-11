@@ -22,7 +22,7 @@ Boxes only grow, never shrink, so a box set by hand is kept. A town with no GPX 
 
 ## The Region dropdown
 
-The dropdown on the route list page lists **Whole Sabah** plus every town that is in `Data/city.json` **or** in the walking-streets list in `assets/maps/maps.json`. So a town appears in the dropdown as soon as it has a walking entry, even before it has any bus routes: picking it zooms the map to its area (and shows a short "no bus routes yet" note). Once its networks are in `Data/city.json` they show up under it. Networks marked `"global"` (Intercity) show in every town. The choice is remembered per phone. Nothing in the code needs changing for a new town.
+The dropdown on the route list page lists **Whole Sabah** plus every town that is in `Data/city.json` **or** in the walking-streets list in `assets/maps/maps.json`. So a town appears in the dropdown as soon as it has a walking entry, even before it has any bus routes: picking it zooms the map to its area (and shows a short "no bus routes yet" note). Once its networks are in `Data/city.json` they show up under it. Networks marked `"global"` (Intercity) show in every town. The route list and the trip planner each have their own Region dropdown and each remembers its own last choice per phone (Whole Sabah on the first visit). In the planner, picking a town zooms to where its routes are (or to the town's area when it has none yet). Nothing in the code needs changing for a new town.
 
 ## Things to know
 
