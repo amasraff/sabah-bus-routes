@@ -63,15 +63,21 @@ function statusOf(notes) {
 }
 const STATUS_ORDER = ['undef', 'partial', 'complete'];   // worst first
 
-function busesOf(raw) {
+function cleanText(v) {
+  const t = String(v || '').trim();
+  return t.toLowerCase() === 'undef' ? '' : t;
+}
+
+function busesOf(raw, network) {
   const arr = Array.isArray(raw) ? raw : [raw];
-  const buses = arr.flatMap(r => (r.buses || r.routes || []).map(bus => ({ bus, flag: r.stops_anywhere === true })));
-  const found = buses.map(({ bus, flag }) => {
+  const buses = arr.flatMap(r => (r.buses || r.routes || []).map(bus => ({ bus, flag: r.stops_anywhere === true, about: cleanText(r.note) || cleanText(r.description) })));
+  const found = buses.map(({ bus, flag, about }) => {
     const gpx = [bus.gpx, ...(bus.towards || []).map(t => t.gpx)].map(gpxPath).find(Boolean) || null;
     const name = String(bus.busName || '').trim().replace(/^\[|\]$/g, '');
     return {
       badge: (name && name.toLowerCase() !== 'undef' ? name : '') || bus.operator || 'Bus',
       gpx,
+      info: { network, lines: [cleanText(bus.remark), about].filter(Boolean) },   // shown in the "i" popup
       flag,   // stops anywhere along its road, not only at bus stops
       status: (bus.towards || []).map(t => statusOf(t.notes)).sort((a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b))[0] || 'undef',
       hasStops: Array.isArray(bus.stops) && bus.stops.length >= MIN_STOPS,   // a start and an end alone is not enough to plan with
@@ -84,6 +90,7 @@ function busesOf(raw) {
     const seen = byFile.get(b.gpx);
     if (!seen) byFile.set(b.gpx, { ...b });
     else {
+      if (!seen.info.lines.length) seen.info = b.info;
       if (!seen.badge.split(' / ').includes(b.badge)) seen.badge += ` / ${b.badge}`;
       if (STATUS_ORDER.indexOf(b.status) < STATUS_ORDER.indexOf(seen.status)) seen.status = b.status;   // the weakest one counts
     }
@@ -114,7 +121,7 @@ async function loadNetworks() {
   trip.region = saved && trip.regions[saved] ? saved : '*';
   const loaded = await Promise.allSettled(files.map(f => fetchJson(f.fileName)));
   trip.networks = files.map((f, i) => {
-    const buses = loaded[i].status === 'fulfilled' ? busesOf(loaded[i].value) : [];
+    const buses = loaded[i].status === 'fulfilled' ? busesOf(loaded[i].value, f.label) : [];
     return { label: f.label, file: f.fileName, failed: loaded[i].status !== 'fulfilled', buses: buses.filter(b => b.flag || b.hasStops) };
   });
 }
@@ -196,6 +203,7 @@ function tripRoutes() {
         if (r.status !== 'fulfilled' || !r.value.lines.length || (!r.value.stops.length && !buses[i].flag)) return;
         const route = window.tripPlanner.prepare({ id: routes.length, label: buses[i].badge, lines: r.value.lines, stops: r.value.stops, flagDown: buses[i].flag });
         route.status = buses[i].status;
+        route.info = buses[i].info;
         routes.push(route);
       });
       return routes;
@@ -240,6 +248,40 @@ function statusPill(route) {
   const pill = el('span', `trip-status ${route.status}`, route.status === 'partial' ? 'Partial' : 'Undef');
   pill.title = route.status === 'partial' ? 'Route status: Partial. Observed at least twice, not fully confirmed.' : 'Route status: Undef. Single observation only.';
   return pill;
+}
+
+// A small glowing "i" next to a bus: opens a popup with that bus's notes (timetable, fare, waiting)
+function infoButton(route, label) {
+  if (!route || !route.info || !route.info.lines.length) return null;
+  const b = el('button', 'trip-info', 'i');
+  b.type = 'button';
+  b.title = 'About this bus';
+  b.setAttribute('aria-label', `About bus ${label}`);
+  b.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); showInfo(label, route.info); });
+  return b;
+}
+
+function showInfo(label, info) {
+  document.getElementById('infoPop')?.remove();
+  const back = el('div', 'info-pop');
+  back.id = 'infoPop';
+  const box = el('div', 'info-box');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', `About bus ${label}`);
+  box.append(el('h3', '', label), el('p', 'info-net', info.network || ''));
+  info.lines.forEach(t => box.appendChild(el('p', '', t)));
+  const close = el('button', 'trip-btn', 'Close');
+  close.type = 'button';
+  const done = () => { back.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') done(); };
+  close.addEventListener('click', done);
+  back.addEventListener('click', e => { if (e.target === back) done(); });
+  document.addEventListener('keydown', onKey);
+  box.appendChild(close);
+  back.appendChild(box);
+  document.body.appendChild(back);
+  close.focus();
 }
 
 function setHint(text) { ui.hint.textContent = text; }
@@ -556,6 +598,8 @@ function showChoice(index) {
         title.append(l.label);
         const pill = statusPill(trip.routes[l.b]);
         if (pill) title.append(' ', pill);
+        const ib = infoButton(trip.routes[l.b], l.label);
+        if (ib) title.append(' ', ib);
       });
       if (!selected) title.append(' (tap to show on map)');
       section.appendChild(title);
@@ -620,7 +664,8 @@ function renderTrip(result, box, selected) {
       if (prev && prev.type === 'ride') li.appendChild(el('div', 'trip-change', `Change buses at ${placeName(leg.fromStop)}`));
       const howFar = leg.flag ? distanceText(leg.metres) : `${leg.stops} ${leg.stops === 1 ? 'stop' : 'stops'} · ${distanceText(leg.metres)}`;
       const pill = statusPill(trip.routes[leg.b]);
-      li.append(el('span', '', 'Take '), badge, ...(pill ? [' ', pill] : []),
+      const ib = infoButton(trip.routes[leg.b], leg.label);
+      li.append(el('span', '', 'Take '), badge, ...(ib ? [' ', ib] : []), ...(pill ? [' ', pill] : []),
         el('span', '', ` from ${placeName(leg.fromStop)} to ${placeName(leg.toStop)} · ${howFar}`));
       if (leg.fromStop.virtual) li.appendChild(el('div', 'trip-change', 'No bus stop here: wait at the roadside, where it is safe, and flag the bus down.'));
       if (leg.toStop.virtual) li.appendChild(el('div', 'trip-change', 'Tell the driver where to let you off.'));

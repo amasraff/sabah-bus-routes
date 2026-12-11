@@ -113,6 +113,15 @@
     .trip-steps li { line-height: 1.4; }
     .trip-option.selected .trip-steps li { cursor: pointer; }
     .trip-bus { display: inline-block; padding: 0 7px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 0.78rem; }
+    .trip-info { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; margin: 0 2px; border: 0; border-radius: 50%; background: #2563a8; color: #fff; font: italic 700 0.8rem/1 Georgia, serif; cursor: pointer; vertical-align: middle; box-shadow: 0 0 0 0 rgba(37, 99, 168, 0.7); animation: info-glow 2s ease-out infinite; }
+    .trip-info:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    @keyframes info-glow { 0% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.85); } 70% { box-shadow: 0 0 0 9px rgba(96, 165, 250, 0); } 100% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0); } }
+    @media (prefers-reduced-motion: reduce) { .trip-info { animation: none; box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.55); } }
+    .info-pop { position: fixed; inset: 0; z-index: 3000; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .info-box { background: var(--surface, #fff); color: var(--text, #1a2236); border: 1px solid var(--border, #d6dce6); border-radius: 12px; max-width: 360px; width: 100%; padding: 16px 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+    .info-box h3 { margin: 0 0 2px; font-size: 1.05rem; }
+    .info-box .info-net { margin: 0 0 8px; color: var(--muted, #6b7a94); font-size: 0.8rem; font-weight: 600; }
+    .info-box p { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.4; }
     .trip-status { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
     .trip-status.partial { background: #fff7ed; color: #c2610a; }
     .trip-status.undef { background: #f0f2f5; color: #6b7a94; }
