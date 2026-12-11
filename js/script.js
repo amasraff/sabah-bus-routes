@@ -896,7 +896,12 @@ function selectCity(cityName) {
 
   if (!regions.length) {
     regionNav.hidden = true;
-    showPlaceholder('No regions available for this city.');
+    hideMap();   // desktop: the map moves to this region
+    const nice = cityName === WHOLE ? 'Sabah' : cityName;
+    showPlaceholder(`No bus routes have been added for ${nice} yet.` +
+      (isDesktop() ? '' : '<br><button type="button" class="map-action" id="viewRegionBtn" style="margin-top:12px">View on map</button>'));
+    const vb = document.getElementById('viewRegionBtn');
+    if (vb) vb.addEventListener('click', () => { mapPanel.hidden = false; if (ensureMap()) homeView(); });
     return;
   }
 
@@ -926,8 +931,30 @@ async function init() {
     // "Whole Sabah" (first, the default) shows every network of every town once
     const seen = new Set(), all = [];
     for (const list of Object.values(towns)) for (const n of list) if (!seen.has(n.fileName)) { seen.add(n.fileName); all.push(n); }
-    state.cities = { [WHOLE]: all, ...towns };
-    state.views = data.views || {};
+    state.views = Object.assign({}, data.views || {});
+
+    // Towns that already have walking streets (assets/maps/maps.json) are listed too, even before their bus routes exist:
+    // picking one just zooms the map there.
+    let extra = [];
+    try {
+      const mr = await fetchWithTimeout('assets/maps/maps.json');
+      if (mr.ok) extra = (await mr.json()).walk || [];
+    } catch (e) { /* the dropdown still works from city.json */ }
+    const townMap = {};
+    Object.keys(towns).forEach(t => { townMap[t] = towns[t]; });
+    extra.forEach(w => {
+      if (!w.name || !Array.isArray(w.bbox)) return;
+      if (!(w.name in townMap)) townMap[w.name] = [];
+      if (!state.views[w.name]) state.views[w.name] = w.bbox;
+    });
+    const townNames = Object.keys(townMap).sort((a, b) => a.localeCompare(b));
+    state.cities = { [WHOLE]: all };
+    // networks marked "global" (Intercity) belong to every town
+    const globals = all.filter(n => n.global);
+    townNames.forEach(t => {
+      const have = new Set(townMap[t].map(n => n.fileName));
+      state.cities[t] = townMap[t].concat(globals.filter(n => !have.has(n.fileName)));
+    });
     const label = name => (name === WHOLE ? (data.state || 'Whole Sabah') : name);
     const names = Object.keys(state.cities);
 
