@@ -1,0 +1,41 @@
+# Adding a town (or new routes)
+
+Short guide for the owner. Most of it is automatic.
+
+## What you do
+
+1. **Put the GPX files in the folder**, for example `Data/gpx/<network>/`.
+2. **Link each GPX in the network's JSON** (the route's `gpx` field, for example in `Data/kk_basmy.json`). The automation finds GPX files through these links, not by looking inside folders. A GPX that is not linked is ignored.
+3. **If the town is new, add it to `Data/city.json`** under `"city"`, with its networks (`label` and `fileName`). A network that spans many towns, like Intercity, gets `"global": true` so it does not stretch one town's area.
+4. Commit/push (or let the route forms do it).
+
+## What happens by itself
+
+The **Update regions** workflow starts when anything under `Data/gpx/` or `Data/*.json` changes:
+
+1. For each town it reads all GPX files of the town's own networks (skipping `"global"` ones).
+2. It takes the box around every route point and stop, adds a 3 km margin (rounded outwards to 0.01 degree).
+3. It widens the town's walking-streets box in `assets/maps/maps.json` (`walk`) and its map view in `Data/city.json` (`views`). A town with GPX but no entry gets a new one (id = town name in lowercase with dashes, file `Data/walk/<id>.json`).
+4. If something changed it commits that and starts **Update maps** in walking-only mode, which builds the walking-streets files from a fresh OpenStreetMap download and redeploys the site.
+
+Boxes only grow, never shrink, so a box set by hand is kept. A town with no GPX yet keeps whatever box it has.
+
+## Things to know
+
+- Walking paths only exist inside a town's box. Pins in two different towns, or outside every box, use straight lines.
+- The map is one file for all of Sabah (`maps` branch). It is not split per town.
+- After a walking or map update, people who saved them offline must download them again.
+- To run things by hand: GitHub > Actions > **Update regions** or **Update maps** > Run workflow. In Update maps, "Dry run" builds and reports sizes without publishing, and "Only rebuild the walking-streets files" skips the map.
+- The map refreshes itself on a schedule set by the repository variable `MAPS_UPDATE_FREQUENCY` (`off`, `monthly`, `quarterly`, `halfyearly`, `yearly`; not set = yearly). Settings > Secrets and variables > Actions > Variables.
+- Check the result on the live site: Region dropdown, a trip in the new town (a dotted real walking path), Offline resources (the town's walking streets are listed).
+
+## Files involved
+
+| File | What it holds |
+|---|---|
+| `Data/city.json` | towns, their networks, map view per town |
+| `assets/maps/maps.json` | the map, and the walking-streets box per town |
+| `Data/walk/<town>.json` | walking streets of one town (built by the workflow) |
+| `tools/update_regions.py` | works out the boxes from the GPX |
+| `tools/build_walk.py` | builds a walking file from OpenStreetMap data |
+| `.github/workflows/update-regions.yml`, `update-maps.yml` | the automation |
