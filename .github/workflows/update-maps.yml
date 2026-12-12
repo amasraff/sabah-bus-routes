@@ -6,14 +6,14 @@ name: Update maps
 # No .pbf is stored anywhere. Then it asks deploy.yml to publish the site.
 #
 # Run it by hand: Actions > Update maps > Run workflow ("Dry run" builds and reports sizes but publishes nothing).
-# Run it automatically: this workflow wakes up daily and only works when an update is due. Set the repository
+# Run it automatically: this workflow wakes up weekly (Mondays) and only works when an update is due. Set the repository
 # variable MAPS_UPDATE_FREQUENCY (Settings > Secrets and variables > Actions > Variables) to one of:
 #   off | 1year | 2years | 3years | 4years | 5years      (not set = off: manual only)
 #   (monthly, quarterly, halfyearly and yearly also work)
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 3 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:
