@@ -33,6 +33,10 @@
         <ele>4</ele>
         <name>Foh Sang Petron</name>
     </wpt>
+    <wpt lat="5.957281" lon="116.08961">
+        <ele>6.866678648006108</ele>
+        <name>E-west</name>
+    </wpt>
     <wpt lat="5.955661" lon="116.092274">
         <ele>6.92680285864443</ele>
         <name>Taman Kinabalu</name>

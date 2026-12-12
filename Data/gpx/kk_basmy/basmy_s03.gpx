@@ -41,6 +41,10 @@
         <ele>3.8367393539895733</ele>
         <name>Opp. Hiong Tiong</name>
     </wpt>
+    <wpt lat="5.994091" lon="116.137338">
+        <ele>6.02985872287536</ele>
+        <name>Taipan Inanam</name>
+    </wpt>
     <wpt lat="5.993075" lon="116.134302">
         <ele>7.794278407939862</ele>
         <name>Wisma Chu Tai Seng</name>
@@ -48,6 +52,10 @@
     <wpt lat="5.992377" lon="116.129157">
         <ele>3.8736360240727663</ele>
         <name>F&amp;N</name>
+    </wpt>
+    <wpt lat="5.991669" lon="116.12486">
+        <ele>4.433307038852945</ele>
+        <name>Bataras Kolombong</name>
     </wpt>
     <wpt lat="5.991722" lon="116.122945">
         <ele>4.448083601833787</ele>
@@ -189,9 +197,45 @@
         <ele>15.242561579319808</ele>
         <name>Kg. Bondulan</name>
     </wpt>
+    <wpt lat="6.053401" lon="116.15843">
+        <ele>13.288088805062477</ele>
+        <name>Eco Park</name>
+    </wpt>
     <wpt lat="6.05093" lon="116.160154">
         <ele>7.408948600762502</ele>
         <name>Desa Kastam</name>
+    </wpt>
+    <wpt lat="6.048238" lon="116.165018">
+        <ele>7</ele>
+        <name>Proton Shirba Auto World</name>
+    </wpt>
+    <wpt lat="6.052819" lon="116.169773">
+        <ele>8.997401781380177</ele>
+        <name>Taman Fulliwa Commercial Centre</name>
+    </wpt>
+    <wpt lat="6.05534" lon="116.172376">
+        <ele>12.807320755324326</ele>
+        <name>Taman Fulliwa</name>
+    </wpt>
+    <wpt lat="6.056694" lon="116.173832">
+        <ele>13.942432344661796</ele>
+        <name>Kg. Padas</name>
+    </wpt>
+    <wpt lat="6.062472" lon="116.179835">
+        <ele>18.35775392304798</ele>
+        <name>Opp. Grand Merdeka</name>
+    </wpt>
+    <wpt lat="6.06201" lon="116.179548">
+        <ele>17.493531161232085</ele>
+        <name>Grand Merdeka</name>
+    </wpt>
+    <wpt lat="6.056608" lon="116.173891">
+        <ele>13.986360093598094</ele>
+        <name>Bandar Putra</name>
+    </wpt>
+    <wpt lat="6.049026" lon="116.166062">
+        <ele>8.471451492572669</ele>
+        <name>Waja Pertama Sdn Bhd</name>
     </wpt>
     <wpt lat="6.04316" lon="116.161934">
         <ele>6.591622511428364</ele>
