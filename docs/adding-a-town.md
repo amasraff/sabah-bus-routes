@@ -11,6 +11,8 @@ Short guide for the owner. Most of it is automatic.
 
 ## What happens by itself
 
+After you push, these run on their own, in this order of effect: **Sync Stops** (updates each route's stop list from its GPX), **Update regions** (sizes the town's area, see below), **Update maps** in walking-only mode (builds the town's walking file) and **Validate JSON and Deploy** (publishes the site). You start none of them.
+
 The **Update regions** workflow starts when anything under `Data/gpx/` or `Data/*.json` changes:
 
 1. For each town it reads all GPX files of the town's own networks (skipping `"global"` ones).
@@ -47,3 +49,22 @@ The dropdown on the route list page lists **Whole Sabah** plus every town that i
 ## Leaving an area out of the walking streets
 
 If the street data in one spot gives silly walks (for example a walk between two bus stops that sends people 700 m round because a private corridor is not counted), add a box to `tools/walk_exclude.json`. Walks inside the box are then straight lines. The monthly map update uses the same file, so the fix stays. Push the change to main and the walking files are rebuilt automatically (workflow "Walking exclusions changed"; you can also run it from the Actions tab). The box should be at least about 300 m across on every side of the spot, because a street within 150 m of a point is still used.
+
+## All the workflows, in one place
+
+| Workflow | What it does | When it runs |
+|---|---|---|
+| Validate JSON and Deploy | Checks the data files and publishes the site | Every push to main |
+| Sync Stops | Keeps each route's stop list in step with its GPX | When a GPX file changes |
+| Update regions | Fits each town's area to its routes | When GPX or town data changes |
+| Walking exclusions changed | Rebuilds the walking files after an exclusion edit | When `tools/walk_exclude.json` changes |
+| Update maps | Rebuilds the map and walking files | By hand, or on the weekly check if `MAPS_UPDATE_FREQUENCY` is set |
+| Sync Wiki | Copies `wiki/` to the GitHub wiki | When `wiki/` changes |
+| Build Android app | Builds the app | Only by hand |
+| Route Handler, Tag Handler | Process route issues and labels | When issues are opened or labelled |
+
+All except the two issue handlers can also be started by hand: Actions > pick the workflow > Run workflow. Running **Update maps** by hand updates right away and ignores the frequency setting.
+
+## When a spot gives silly walking detours
+
+See "Leaving an area out of the walking streets" above (`tools/walk_exclude.json`). Push the change and the walking files rebuild by themselves.
