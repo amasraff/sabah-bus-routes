@@ -1,10 +1,12 @@
 {
-  "note": "Areas where street data is left out of the walking files, so walks inside them are straight lines. Each box is [west, south, east, north]. Used by tools/build_walk.py.",
+  "how_to": "Add one block per spot inside the list below. lat and lon are the centre of the spot (right-click it on Google Maps and click the numbers). size_m is how far the square reaches in each direction, in metres (250 to 300 works well). See docs/walk-exclusions.md.",
   "areas": [
     {
       "name": "KKIA terminal (S07/S08 stops)",
       "why": "The departure lane and the bus stops are joined only by private corridors in OpenStreetMap, so walks between them were routed about 700 m round instead of the real few metres.",
-      "bbox": [116.0487, 5.9208, 116.0530, 5.9258]
+      "lat": 5.9233,
+      "lon": 116.0509,
+      "size_m": 250
     }
   ]
 }

@@ -20,8 +20,15 @@ TOL = 2.5               # metres: shape points closer than this to a straight li
 MIN_PART = 300          # metres: street pieces cut off from everything else and shorter than this are dropped
 
 # Areas left out on purpose (tools/walk_exclude.json): walks inside them are straight lines
+def area_box(a):
+    """[west, south, east, north] of an area: given as lat, lon and size_m (the square reaches that many metres each way from the centre)."""
+    lat, lon, size = float(a['lat']), float(a['lon']), float(a['size_m'])
+    dlat = size / 110574
+    dlon = size / (111320 * math.cos(math.radians(lat)))
+    return [lon - dlon, lat - dlat, lon + dlon, lat + dlat]
+
 try:
-    EXCLUDE = [a['bbox'] for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walk_exclude.json')))['areas']]
+    EXCLUDE = [area_box(a) for a in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walk_exclude.json')))['areas']]
 except FileNotFoundError:
     EXCLUDE = []
 

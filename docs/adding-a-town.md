@@ -48,7 +48,7 @@ The dropdown on the route list page lists **Whole Sabah** plus every town that i
 
 ## Leaving an area out of the walking streets
 
-If the street data in one spot gives silly walks (for example a walk between two bus stops that sends people 700 m round because a private corridor is not counted), add a box to `tools/walk_exclude.json`. Walks inside the box are then straight lines. The monthly map update uses the same file, so the fix stays. Push the change to main and the walking files are rebuilt automatically (workflow "Walking exclusions changed"; you can also run it from the Actions tab). The box should be at least about 300 m across on every side of the spot, because a street within 150 m of a point is still used.
+If the street data in one spot gives silly walks (for example a walk between two bus stops that sends people 700 m round), you can leave that spot out so walks inside it are straight lines. Step by step guide with an example: `docs/walk-exclusions.md`. The list is `tools/walk_exclude.json`. Push the change and the walking files rebuild by themselves.
 
 ## All the workflows, in one place
 
@@ -67,4 +67,4 @@ All except the two issue handlers can also be started by hand: Actions > pick th
 
 ## When a spot gives silly walking detours
 
-See "Leaving an area out of the walking streets" above (`tools/walk_exclude.json`). Push the change and the walking files rebuild by themselves.
+See `docs/walk-exclusions.md`.
