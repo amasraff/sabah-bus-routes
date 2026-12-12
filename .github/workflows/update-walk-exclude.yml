@@ -1,0 +1,26 @@
+name: Walking exclusions changed
+
+# Edit tools/walk_exclude.json (areas left out of the walking streets) and push to main:
+# this rebuilds the walking files with the new list ("Update maps" in walking-only mode) and redeploys the site.
+# Nothing to do by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/walk_exclude.json'
+      - 'tools/build_walk.py'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  rebuild:
+    name: Rebuild walking files
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Start Update maps (walking only)
+        run: gh workflow run update-maps.yml --ref main --repo "$GITHUB_REPOSITORY" -f walking_only=true
