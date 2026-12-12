@@ -8,7 +8,8 @@ name: Update maps
 # Run it by hand: Actions > Update maps > Run workflow ("Dry run" builds and reports sizes but publishes nothing).
 # Run it automatically: this workflow wakes up daily and only works when an update is due. Set the repository
 # variable MAPS_UPDATE_FREQUENCY (Settings > Secrets and variables > Actions > Variables) to one of:
-#   off | monthly | quarterly | halfyearly | yearly      (not set = yearly)
+#   off | 1year | 2years | 3years | 4years | 5years      (not set = off: manual only)
+#   (monthly, quarterly, halfyearly and yearly also work)
 
 on:
   schedule:
@@ -61,14 +62,14 @@ jobs:
         run: |
           python3 - <<'PY'
           import datetime, json, os
-          freq = (os.environ.get('FREQUENCY') or 'yearly').strip().lower()
-          days = {'off': None, 'monthly': 30, 'quarterly': 91, 'halfyearly': 182, 'yearly': 365}
+          freq = (os.environ.get('FREQUENCY') or 'off').strip().lower()
+          days = {'off': None, 'monthly': 30, 'quarterly': 91, 'halfyearly': 182, 'yearly': 365, '1year': 365, '2years': 730, '3years': 1095, '4years': 1460, '5years': 1825}
           out = os.environ['GITHUB_OUTPUT']
           if os.environ['EVENT'] == 'workflow_dispatch':
               print('Started by hand: running now.')
               open(out, 'a').write('go=true\n'); raise SystemExit
           if freq not in days:
-              print(f'::warning::Unknown MAPS_UPDATE_FREQUENCY "{freq}" (use off, monthly, quarterly, halfyearly or yearly). Nothing to do.')
+              print(f'::warning::Unknown MAPS_UPDATE_FREQUENCY "{freq}" (use off, 1year, 2years, 3years, 4years or 5years). Nothing to do.')
               open(out, 'a').write('go=false\n'); raise SystemExit
           if days[freq] is None:
               print('Automatic updates are off.')

@@ -30,7 +30,7 @@ The dropdown on the route list page lists **Whole Sabah** plus every town that i
 - The map is one file for all of Sabah (`maps` branch). It is not split per town.
 - After a walking or map update, people who saved them offline must download them again.
 - To run things by hand: GitHub > Actions > **Update regions** or **Update maps** > Run workflow. In Update maps, "Dry run" builds and reports sizes without publishing, and "Only rebuild the walking-streets files" skips the map.
-- The map refreshes itself on a schedule set by the repository variable `MAPS_UPDATE_FREQUENCY` (`off`, `monthly`, `quarterly`, `halfyearly`, `yearly`; not set = yearly). Settings > Secrets and variables > Actions > Variables.
+- The map is updated by hand (Actions > Update maps > Run workflow) unless you set the repository variable `MAPS_UPDATE_FREQUENCY` to `1year`, `2years`, `3years`, `4years` or `5years`. Not set or `off` = manual only. Settings > Secrets and variables > Actions > Variables.
 - Check the result on the live site: Region dropdown, a trip in the new town (a dotted real walking path), Offline resources (the town's walking streets are listed).
 
 ## Files involved
