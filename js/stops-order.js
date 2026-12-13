@@ -8,6 +8,8 @@
   // Returns the stops sorted by distance along the route, each with "along" in metres.
   // A stop goes to the closest part of the route; a stop at the start of a loop comes first.
   // A name used twice (one stop on each pass of the same road) takes the first pass, then the next.
+  // A name used once, at a place the route passes twice, takes the first pass that comes after the
+  // stop listed just before it in the GPX file (so list it after the stops that come before it).
   function orderStops(lines, stops) {
     const pts = lines.flat();
     if (pts.length < 2) return stops.map((s, i) => ({ ...s, along: i }));
@@ -26,6 +28,9 @@
     const isLoop = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]) < 25;
 
     const seen = {};   // how many stops with this name came before (a name used twice means two passes)
+    const uses = {};   // how many stops have each name
+    for (const s of stops) uses[s.name] = (uses[s.name] || 0) + 1;
+    let prev = -1;     // where the stop listed before this one is along the route
     const placed = stops.map((s, order) => {
       const q = proj(s.lat, s.lon);
       const near = [];
@@ -48,8 +53,11 @@
         else passes.push(n);
       }
       const occurrence = seen[s.name] = (seen[s.name] === undefined ? 0 : seen[s.name] + 1);
-      let along = passes[Math.min(occurrence, passes.length - 1)].along;
+      let pass = passes[Math.min(occurrence, passes.length - 1)];
+      if (uses[s.name] === 1 && passes.length > 1) pass = passes.find(n => n.along >= prev - 1) || pass;
+      let along = pass.along;
       if (isLoop && total - along < 30) along = 0;
+      prev = along;
       return { ...s, along, order };
     });
     return placed.sort((a, b) => a.along - b.along || a.order - b.order);

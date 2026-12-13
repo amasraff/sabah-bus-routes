@@ -21,8 +21,8 @@
         <ele>6.651802342669653</ele>
         <name>Wisma Chan Furniture</name>
     </wpt>
-    <wpt lat="6.023651" lon="116.153787">
-        <ele>6.425992533331737</ele>
+    <wpt lat="6.023578" lon="116.153732">
+        <ele>6.651802342669653</ele>
         <name>Opp. Wisma Chan Furniture</name>
     </wpt>
     <wpt lat="6.025254" lon="116.155471">
@@ -181,13 +181,9 @@
         <ele>3.9039346124837566</ele>
         <name>Kim Heng - Sg. Darau</name>
     </wpt>
-    <wpt lat="6.023578" lon="116.153732">
-        <ele>6.651802342669653</ele>
-        <name>Wisma Chan Furniture</name>
-    </wpt>
-    <wpt lat="6.023649" lon="116.153785">
+    <wpt lat="6.023724" lon="116.153869">
         <ele>6.425992533331737</ele>
-        <name>Opp. Wisma Chan Furniture</name>
+        <name>Opp. Wisma Chan Furniture 2</name>
     </wpt>
     <trk>
         <name>S04</name>
